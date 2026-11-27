@@ -534,7 +534,7 @@ window.TrainGame = window.TrainGame || {};
       const res = this.sim.calculateScore();
       this.finalScoreEl.textContent = res.score;
       this.finalRankEl.textContent = res.rank;
-      this.finalDelayEl.textContent = `${Math.floor(this.sim.totalDelaySeconds / 60)}分`;
+      this.finalDelayEl.textContent = `${res.delayMinutes}分`;
       this.finalIncidentsEl.textContent = `${this.sim.incidentsCount}件`;
       this.resultModal.classList.remove('hidden');
     }
