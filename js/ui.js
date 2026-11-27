@@ -30,7 +30,7 @@ window.TrainGame = window.TrainGame || {};
 
       // 衝突警告バナー (改善点4)
       this.conflictAlertBanner = document.getElementById('conflictAlertBanner');
-      this.conflictAlertMsg = document.getElementById('conflictAlertMsg');
+      this.conflictAlertMsg = document.getElementById('conflictAlertText');
 
       // 速度ボタン
       this.speedBtns = document.querySelectorAll('.speed-btn');
@@ -158,8 +158,26 @@ window.TrainGame = window.TrainGame || {};
 
       // リスタート
       this.restartBtn.addEventListener('click', () => {
+        if (this.pendingTrain) {
+          this.pendingTrain.rollbackPendingShift();
+        }
+
+        this.pendingTrain = null;
+        this.confirmBar.classList.add('hidden');
         this.resultModal.classList.add('hidden');
+
+        this.logContainer.replaceChildren();
+
+        this.renderer.selectedTrainId = null;
+
         this.sim.reset();
+
+        // 初期速度は1倍速
+        this.speedBtns.forEach(btn => {
+          btn.classList.toggle('active', Number(btn.dataset.speed) === 1);
+        });
+
+        this.sim.addLog('info', '新しい運行シミュレーションを開始しました');
       });
 
       // キーボードショートカット (Enter: 確定, Esc: 取消・閉じる)
@@ -247,8 +265,8 @@ window.TrainGame = window.TrainGame || {};
       this.nodeStationName.textContent = station.name;
 
       // 到着・出発時刻
-      this.nodeArrInput.value = stop.arr > 0 ? TG.formatTime(stop.arr + train.delaySeconds) : '--:--:--';
-      this.nodeDepInput.value = stop.dep > 0 ? TG.formatTime(stop.dep + train.delaySeconds) : '--:--:--';
+      this.nodeArrInput.value = stop.arr > 0 ? TG.formatTime(stop.arr) : '';
+      this.nodeDepInput.value = stop.dep > 0 ? TG.formatTime(stop.dep) : '';
 
       // 番線選択プルダウン
       this.nodeTrackSelect.innerHTML = '';
@@ -269,30 +287,82 @@ window.TrainGame = window.TrainGame || {};
 
     saveNodeEdit() {
       if (!this.editingTrain || !this.editingStation) return;
+
       const train = this.editingTrain;
       const stId = this.editingStation.id;
 
-      const newArr = TG.parseTime(this.nodeArrInput.value);
-      const newDep = TG.parseTime(this.nodeDepInput.value);
+      const arrText = this.nodeArrInput.value.trim();
+      const depText = this.nodeDepInput.value.trim();
+
+      const newArr = arrText ? TG.parseTime(arrText) : null;
+      const newDep = depText ? TG.parseTime(depText) : null;
+
+      if (arrText && newArr === null) {
+        alert('到着時刻の形式が正しくありません。HH:MM または HH:MM:SS で入力してください。');
+        return;
+      }
+
+      if (depText && newDep === null) {
+        alert('出発時刻の形式が正しくありません。HH:MM または HH:MM:SS で入力してください。');
+        return;
+      }
+
       const newTrack = this.nodeTrackSelect.value;
+      const oldTrack = train.getTargetTrack(stId);
       const isHold = this.nodeHoldCheck.checked;
 
-      // 抑止更新
+      // 確定スケジュールに直接反映
+      const result = train.updateStopSchedule(
+        stId,
+        newArr,
+        newDep,
+        newTrack,
+        false
+      );
+
+      if (result && !result.ok) {
+        alert(result.reason || '変更を反映できませんでした。');
+        return;
+      }
+
       train.holdDeparture = isHold;
 
-      // 時刻・番線更新 (30秒回復ロジック内包)
-      train.updateStopSchedule(stId, newArr, newDep, newTrack);
+      // 折り返し・接続列車へ変更を伝播
+      this.sim.propagateLinkedSchedules(false);
 
-      if (newDep) {
-        this.sim.addLog('info', `時刻手動変更: ${train.name} ${this.editingStation.name} 発車を ${TG.formatTime(newDep)} に変更 (以降各駅30秒停車回復適用)`);
+      // 支障を再計算
+      this.sim.conflicts = this.sim.detectConflicts();
+
+      if (newArr !== null) {
+        this.sim.addLog(
+          'info',
+          `時刻手動変更: ${train.name} ${this.editingStation.name} 到着 ${TG.formatTime(newArr)}`
+        );
       }
-      if (newTrack) {
+
+      if (newDep !== null) {
+        this.sim.addLog(
+          'info',
+          `時刻手動変更: ${train.name} ${this.editingStation.name} 出発 ${TG.formatTime(newDep)}`
+        );
+      }
+
+      if (newTrack && newTrack !== oldTrack) {
         const plat = TG.getPlatform(newTrack);
-        this.sim.addLog('info', `番線変更: ${train.name} ${this.editingStation.name} を ${plat ? plat.name : newTrack} に指定`);
+        this.sim.addLog(
+          'info',
+          `番線変更: ${train.name} ${this.editingStation.name} を ${plat ? plat.name : newTrack} に指定`
+        );
       }
-      this.nodeModal.classList.add('hidden');
-    }
 
+      if (isHold) {
+        this.sim.addLog('warn', `${train.name} ${this.editingStation.name} 発車抑止を設定`);
+      }
+
+      this.nodeModal.classList.add('hidden');
+      this.editingTrain = null;
+      this.editingStation = null;
+    }
     // ===============================================
     // 3. 駅構内配線略図ポップアップ
     // ===============================================
