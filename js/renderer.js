@@ -303,7 +303,7 @@ window.TrainGame = window.TrainGame || {};
       for (let c = minCycle; c <= maxCycle; c++) {
         const cycleTrains = TG.CONFIG.generateCycleTrains(c);
         cycleTrains.forEach(tDef => {
-          ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+          ctx.strokeStyle = 'rgba(100, 116, 139, 0.35)';
           ctx.lineWidth = 1;
           ctx.beginPath();
 
