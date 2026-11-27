@@ -210,10 +210,15 @@ window.TrainGame = window.TrainGame || {};
     }
 
     // --- 1. グリッド描画 ---
+    // --- 1. グリッド描画 ---
     renderGrid(ctx, w, h) {
-      const tMin = Math.max(TG.CONFIG.START_TIME, Math.floor(this.xToTime(120) / 300) * 300);
+      const tMin = Math.max(
+        TG.CONFIG.START_TIME,
+        Math.floor(this.xToTime(120) / 300) * 300
+      );
       const tMax = Math.ceil(this.xToTime(w) / 300) * 300;
 
+      // 時間軸のグリッド
       for (let sec = tMin; sec <= tMax; sec += 300) {
         const x = this.timeToX(sec);
         if (x < 120 || x > w) continue;
@@ -221,7 +226,12 @@ window.TrainGame = window.TrainGame || {};
         const is30Min = (sec % 1800) === 0;
         const is15Min = (sec % 900) === 0;
 
-        ctx.strokeStyle = is30Min ? '#334155' : is15Min ? '#1e293b' : '#0f172a';
+        ctx.strokeStyle = is30Min
+          ? '#cbd5e1'
+          : is15Min
+            ? '#e2e8f0'
+            : '#f1f5f9';
+
         ctx.lineWidth = is30Min ? 1.5 : is15Min ? 1 : 0.5;
 
         ctx.beginPath();
@@ -229,8 +239,9 @@ window.TrainGame = window.TrainGame || {};
         ctx.lineTo(x, h - 14);
         ctx.stroke();
 
+        // 時刻表示
         if (is15Min) {
-          ctx.fillStyle = is30Min ? '#cbd5e1' : '#64748b';
+          ctx.fillStyle = is30Min ? '#334155' : '#64748b';
           ctx.font = is30Min ? 'bold 11px monospace' : '10px monospace';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'top';
@@ -238,6 +249,7 @@ window.TrainGame = window.TrainGame || {};
         }
       }
 
+      // 駅間のグリッド
       TG.CONFIG.STATIONS.forEach(st => {
         const y = this.distToY(st.distance);
         if (y < 0 || y > h - 14) return;
@@ -248,14 +260,17 @@ window.TrainGame = window.TrainGame || {};
           ctx.strokeStyle = '#f59e0b';
           ctx.lineWidth = 1.5;
           ctx.setLineDash([4, 4]);
+
           ctx.beginPath();
           ctx.moveTo(120, y);
           ctx.lineTo(w, y);
           ctx.stroke();
+
           ctx.setLineDash([]);
         } else {
-          ctx.strokeStyle = st.isMajor ? '#1e293b' : '#0f172a';
+          ctx.strokeStyle = st.isMajor ? '#cbd5e1' : '#f1f5f9';
           ctx.lineWidth = st.isMajor ? 1 : 0.5;
+
           ctx.beginPath();
           ctx.moveTo(120, y);
           ctx.lineTo(w, y);
@@ -263,7 +278,6 @@ window.TrainGame = window.TrainGame || {};
         }
       });
     }
-
     // --- 2. 単線・複線インジケータ ---
     renderTrackTypeIndicators(ctx, w, h) {
       const yAtami = this.distToY(104.6);
