@@ -175,8 +175,8 @@ window.TrainGame = window.TrainGame || {};
 
       ctx.clearRect(0, 0, w, h);
 
-      // 背景 (CTCダイヤ盤・深海ネイビー)
-      ctx.fillStyle = '#060a12';
+      // 背景 (CTCダイヤ盤・白)
+      ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, w, h);
 
       // 1. グリッド線描画
