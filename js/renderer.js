@@ -575,11 +575,16 @@ window.TrainGame = window.TrainGame || {};
     }
 
     // --- 8. 駅名ヘッダーカラム（左側固定パネル） ---
+    // --- 8. 駅名ヘッダーカラム（左側固定パネル） ---
     renderStationColumn(ctx, h) {
-      ctx.fillStyle = '#0a0f1d';
+      // 駅名欄の背景
+      ctx.fillStyle = '#f8fafc';
       ctx.fillRect(0, 0, 120, h);
-      ctx.strokeStyle = '#1e293b';
+
+      // 境界線
+      ctx.strokeStyle = '#cbd5e1';
       ctx.lineWidth = 1;
+
       ctx.beginPath();
       ctx.moveTo(120, 0);
       ctx.lineTo(120, h);
@@ -589,42 +594,67 @@ window.TrainGame = window.TrainGame || {};
       const yTokyo = this.distToY(0.0);
       const yShimoda = this.distToY(170.2);
 
-      // 複線帯 (青 ║)
+      // 複線区間
       ctx.fillStyle = '#0284c7';
-      ctx.fillRect(112, Math.max(0, yTokyo), 6, Math.max(0, yAtami - yTokyo));
+      ctx.fillRect(
+        112,
+        Math.max(0, yTokyo),
+        6,
+        Math.max(0, yAtami - yTokyo)
+      );
 
-      // 単線帯 (橙 │)
+      // 単線区間
       ctx.fillStyle = '#f59e0b';
-      ctx.fillRect(114, Math.max(0, yAtami), 2, Math.max(0, yShimoda - yAtami));
+      ctx.fillRect(
+        114,
+        Math.max(0, yAtami),
+        2,
+        Math.max(0, yShimoda - yAtami)
+      );
 
-      // ラベル
-      ctx.fillStyle = '#38bdf8';
+      // 区間ラベル
       ctx.font = '9px sans-serif';
       ctx.textAlign = 'left';
+
+      ctx.fillStyle = '#0369a1';
       ctx.fillText('║ 複線区間', 6, 22);
 
       if (yAtami >= 0 && yAtami <= h) {
-        ctx.fillStyle = '#f59e0b';
+        ctx.fillStyle = '#b45309';
         ctx.fillText('│ 単線区間', 6, yAtami + 14);
       }
 
       // 各駅名
       TG.CONFIG.STATIONS.forEach(st => {
         const y = this.distToY(st.distance);
+
         if (y < 10 || y > h - 20) return;
 
-        const isHovered = this.hoveredStation && this.hoveredStation.id === st.id;
+        const isHovered =
+          this.hoveredStation &&
+          this.hoveredStation.id === st.id;
 
+        // 主要駅の背景
         if (st.isMajor || isHovered) {
-          ctx.fillStyle = isHovered ? '#1e293b' : 'rgba(30, 41, 59, 0.6)';
+          ctx.fillStyle = isHovered ? '#dbeafe' : '#f1f5f9';
           ctx.fillRect(14, y - 9, 94, 18);
-          ctx.strokeStyle = isHovered ? '#38bdf8' : '#334155';
+
+          ctx.strokeStyle = isHovered ? '#2563eb' : '#cbd5e1';
           ctx.lineWidth = 1;
           ctx.strokeRect(14, y - 9, 94, 18);
         }
 
-        ctx.fillStyle = isHovered ? '#38bdf8' : st.isMajor ? '#f8fafc' : '#94a3b8';
-        ctx.font = st.isMajor ? 'bold 11px sans-serif' : '10px sans-serif';
+        // 駅名
+        ctx.fillStyle = isHovered
+          ? '#2563eb'
+          : st.isMajor
+            ? '#0f172a'
+            : '#64748b';
+
+        ctx.font = st.isMajor
+          ? 'bold 11px sans-serif'
+          : '10px sans-serif';
+
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(st.name, 60, y);
