@@ -426,28 +426,88 @@ window.TrainGame = window.TrainGame || {};
     // 駅ごとの時刻・番線手動編集
     updateStopSchedule(stationId, newArr, newDep, newTrackId, asDraft = true) {
       const stopsArr = asDraft ? this.ensureDraft() : this.stops;
+
       const stopIdx = stopsArr.findIndex(s => s.stationId === stationId);
-      if (stopIdx < 0) return;
+
+      if (stopIdx < 0) {
+        return { ok: false, reason: '対象駅が見つかりません' };
+      }
+
       const stop = stopsArr[stopIdx];
+
+      if (stop.cancelled) {
+        return { ok: false, reason: '運休扱いの駅は編集できません' };
+      }
+
+      const origStop = this.origStops[stopIdx];
       const flagName = asDraft ? 'isDraftModified' : 'isCommittedModified';
 
+      const isLastActive = this.findNextActiveIndex(stopsArr, stopIdx) < 0;
+
+      // 終着駅には出発時刻を設定できない
+      if (isLastActive && newDep !== undefined && newDep !== null) {
+        return {
+          ok: false,
+          reason: '終着駅には出発時刻を設定できません'
+        };
+      }
+
+      // 番線変更
       if (newTrackId) {
         this.assignTrack(stationId, newTrackId, asDraft);
         stop[flagName] = true;
       }
 
-      if (newDep !== undefined && newDep !== null && !stop.cancelled) {
-        const origStop = this.origStops[stopIdx];
-        const minDep = origStop.dep > 0 ? origStop.dep : origStop.arr;
-        this.propagateSchedule(stopsArr, stopIdx, Math.max(minDep, newDep), flagName, minDep);
-      } else if (newArr !== undefined && newArr !== null && !stop.cancelled) {
-        const origStop = this.origStops[stopIdx];
-        const minArr = origStop.arr > 0 ? origStop.arr : origStop.dep;
+      // 到着時刻変更
+      if (newArr !== undefined && newArr !== null) {
+        const minArr = origStop.arr > 0
+          ? origStop.arr
+          : (origStop.dep > 0 ? origStop.dep : 0);
+
         stop.arr = Math.max(minArr, newArr);
         stop[flagName] = true;
       }
 
-      if (!asDraft) this.recalcDelaySeconds();
+      if (isLastActive) {
+        // 終着駅は到着時刻だけ管理
+        stop.dep = 0;
+        stop[flagName] = true;
+      } else {
+        // 出発時刻の下限
+        const minDep = origStop.dep > 0
+          ? origStop.dep
+          : origStop.arr;
+
+        const requestedDep =
+          newDep !== undefined && newDep !== null
+            ? newDep
+            : (stop.dep > 0 ? stop.dep : stop.arr);
+
+        // 通過駅は停車時間不要。それ以外は最低30秒
+        const minDwell = stop.pass ? 0 : MIN_DWELL;
+
+        // 到着時刻と出発時刻の前後関係を保証
+        const targetDep = Math.max(
+          minDep,
+          requestedDep || 0,
+          (stop.arr || 0) + minDwell
+        );
+
+        // 後続駅へ時刻を伝播
+        this.propagateSchedule(
+          stopsArr,
+          stopIdx,
+          targetDep,
+          flagName,
+          minDep
+        );
+      }
+
+      if (!asDraft) {
+        this.recalcDelaySeconds();
+      }
+
+      return { ok: true };
     }
 
     // 突発遅延を「現在時刻」でのみ発生させ、それ以前の時刻は変えずに後ろへ伝播させる
@@ -703,14 +763,29 @@ window.TrainGame = window.TrainGame || {};
 
   TG.parseTime = function(str) {
     if (!str) return null;
-    const parts = str.trim().split(':').map(Number);
-    if (parts.some(n => Number.isNaN(n))) return null;
-    if (parts.length === 2) {
-      return parts[0] * 3600 + parts[1] * 60;
-    } else if (parts.length === 3) {
-      return parts[0] * 3600 + parts[1] * 60 + parts[2];
+
+    const value = str.trim();
+
+    // HH:MM または HH:MM:SS
+    if (!/^\d{1,3}:\d{2}(?::\d{2})?$/.test(value)) {
+      return null;
     }
-    return null;
+
+    const parts = value.split(':').map(Number);
+
+    if (!parts.every(Number.isInteger)) {
+      return null;
+    }
+
+    const h = parts[0];
+    const m = parts[1];
+    const s = parts.length === 3 ? parts[2] : 0;
+
+    if (h < 0 || m < 0 || m >= 60 || s < 0 || s >= 60) {
+      return null;
+    }
+
+    return h * 3600 + m * 60 + s;
   };
 
   TG.Train = Train;
