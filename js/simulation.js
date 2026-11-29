@@ -644,88 +644,139 @@ window.TrainGame = window.TrainGame || {};
         return;
       }
 
-      // 2. 駅停車中 (stopped)
+            // 2. 駅停車中 (stopped)
       if (train.status === 'stopped') {
+
+        // 突発遅延対応中
         if (train.activeIncident) {
           train.activeIncident.remaining -= dt;
+
+          // トラブル対応中も駅停車時間として計上する
+          train.dwellTimer += dt;
           train.delaySeconds += dt;
+
           if (train.activeIncident.remaining <= 0) {
-            this.addLog('success', `${train.name} [${train.activeIncident.title}] 対応完了・運転再開準備よし`);
+            this.addLog(
+              'success',
+              `${train.name} [${train.activeIncident.title}] 対応完了・運転再開準備よし`
+            );
+
             train.activeIncident = null;
           }
+
           return;
         }
 
+        // 駅停車時間を計測
         train.dwellTimer += dt;
-        const plannedDep = currentStop.dep;
-        const minDepTime = plannedDep ? plannedDep : this.currentTime;
-        const requiredDwell = Math.max(30, currentStop.minDwellOverride || Math.min(train.typeConfig.stopDuration, 30));
 
+        const plannedDep = currentStop.dep;
+
+        const originalStop =
+          train.origStops[train.currentStopIdx];
+
+        // 元の到着予定時刻より遅れているか判定
+        const arrivedLate = !!(
+          originalStop &&
+          originalStop.origArr > 0 &&
+          this.currentTime > originalStop.origArr + 1
+        );
+
+        // 定刻到着なら元の発車予定時刻を守る。
+        // 遅延到着なら最低停車時間を満たせば発車できる。
+        const minDepTime = arrivedLate
+          ? 0
+          : (plannedDep > 0 ? plannedDep : this.currentTime);
+
+        // 通常の停車時間も、最低30秒を保証する。
+        const requiredDwell = Math.max(
+          30,
+          currentStop.minDwellOverride || 0
+        );
+
+        // プレイヤーが発車を保留している場合
         if (train.holdDeparture) {
           train.delaySeconds += dt;
           return;
         }
 
-        if (train.dwellTimer >= requiredDwell && this.currentTime >= minDepTime) {
+        if (
+          train.dwellTimer >= requiredDwell &&
+          this.currentTime >= minDepTime
+        ) {
+
+          // 終着駅の場合
           if (!nextStop) {
             train.status = 'arrived';
-            const origLast = train.origStops[train.currentStopIdx];
-            const planArr = origLast ? (origLast.origArr || origLast.arr) : 0;
-            train.finalArrivalDelay = planArr > 0 ? Math.max(0, this.currentTime - planArr) : 0;
-            this.addLog('success', `🏁 ${train.name} 終着 ${currentStation.name} 到着 (${train.getDelayDisplay()})`);
+
+            const origLast =
+              train.origStops[train.currentStopIdx];
+
+            const planArr = origLast
+              ? (origLast.origArr || origLast.arr)
+              : 0;
+
+            train.finalArrivalDelay = planArr > 0
+              ? Math.max(0, this.currentTime - planArr)
+              : 0;
+
+            this.addLog(
+              'success',
+              `🏁 ${train.name} 終着 ${currentStation.name} 到着 (${train.getDelayDisplay()})`
+            );
+
             return;
           }
 
-          // 接続列車待ちチェック
-          if (train.incomingConnections && train.incomingConnections.length > 0 && !(train.brokenConnections && train.brokenConnections[currentStop.stationId])) {
-            for (const inc of train.incomingConnections) {
-              if (inc.stationId !== currentStop.stationId) continue;
-              const feeder = this.getTrainById(inc.fromTrainId);
-              if (!feeder || feeder.isFullyCancelled()) continue;
-              const fStop = feeder.stops.find(s => s.stationId === currentStop.stationId && !s.cancelled && !s.pass);
-              if (!fStop) continue;
-              const fIdx = feeder.stops.indexOf(fStop);
-              const hasFeederArrived = feeder.currentStopIdx > fIdx || (feeder.currentStopIdx === fIdx && feeder.isAtStation) || feeder.status === 'arrived';
-              if (!hasFeederArrived || this.currentTime < (fStop.arr || this.currentTime) + (inc.minConnectTime || 30)) {
-                train.status = 'waiting_signal';
-                train.signalAspect = 'R';
-                train.waitingReason = `接続 ${feeder.name} 待ち`;
-                train.delaySeconds += dt;
-                return;
-              }
+          // 遅延している場合は、最低停車時間を満たした時点で
+          // 現在時刻を新しい発車時刻として後続駅へ伝播する。
+          if (arrivedLate) {
+            train.propagateSchedule(
+              train.stops,
+              train.currentStopIdx,
+              this.currentTime,
+              'isDelayed',
+              null,
+              true
+            );
+
+            // 仮スジが存在する場合も同様に更新する
+            if (
+              train.draftStops &&
+              train.draftStops[train.currentStopIdx] &&
+              !train.draftStops[train.currentStopIdx].cancelled
+            ) {
+              train.propagateSchedule(
+                train.draftStops,
+                train.currentStopIdx,
+                this.currentTime,
+                'isDelayed',
+                null,
+                true
+              );
             }
+
+            train.recalcDelaySeconds();
+
+            this.addLog(
+              'info',
+              `${train.name} ${currentStation.name} 停車時間を短縮して発車`
+            );
           }
 
-          // 単線区間の駅間排他チェック
-          if (TG.isSingleTrackDistance(currentStation.distance) || TG.isSingleTrackDistance(nextStation.distance)) {
-            const oppTrain = this.getTrainInSingleTrackSection(currentStation.distance, nextStation.distance, train.id);
-            if (oppTrain) {
-              train.status = 'waiting_signal';
-              train.signalAspect = 'R';
-              train.waitingReason = `単線対向 ${oppTrain.name} 交換待ち`;
-              train.delaySeconds += dt;
-              return;
-            }
-          }
-
-          // 複線先行列車チェック
-          const ahead = this.getAheadTrain(train);
-          if (ahead && Math.abs(ahead.distance - train.distance) < 1.5) {
-            train.status = 'waiting_signal';
-            train.signalAspect = 'R';
-            train.waitingReason = `先行 ${ahead.name} 追従待機`;
-            train.delaySeconds += dt;
-            return;
-          }
-
-          // 発車！
+          // 発車
           train.status = 'running';
           train.isAtStation = false;
           train.dwellTimer = 0;
           train.signalAspect = 'G';
           train.waitingReason = '';
-          this.addLog('info', `${train.name} ${currentStation.name} 発車 (次: ${nextStation.name})`);
+
+          this.addLog(
+            'info',
+            `${train.name} ${currentStation.name} 発車 (次: ${nextStation.name})`
+          );
         }
+
         return;
       }
 
