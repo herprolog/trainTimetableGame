@@ -164,27 +164,44 @@ window.TrainGame = window.TrainGame || {};
 
     // ================================================================
     // ダイヤ変更伝播エンジン
-    // fromStopIndex の出発時刻を targetDepTime に設定し、以降へ伝播 (最小停車30秒)
+    // fromStopIndex の出発時刻を targetDepTime に設定し、以降へ伝播
+    // allowEarlyStart=true の場合、現在駅の元の発車時刻を下回ることを許可
     // ================================================================
-    propagateSchedule(stopsArr, fromStopIndex, targetDepTime, flagName = null, minTargetDep = null) {
-      if (fromStopIndex < 0 || fromStopIndex >= stopsArr.length) return stopsArr;
+    propagateSchedule(
+      stopsArr,
+      fromStopIndex,
+      targetDepTime,
+      flagName = null,
+      minTargetDep = null,
+      allowEarlyStart = false
+    ) {
+      if (fromStopIndex < 0 || fromStopIndex >= stopsArr.length) {
+        return stopsArr;
+      }
 
       const startStop = stopsArr[fromStopIndex];
       if (startStop.cancelled) return stopsArr;
 
       const origStart = this.origStops[fromStopIndex];
-      const floorDep = minTargetDep !== null
-        ? minTargetDep
-        : (origStart.dep > 0 ? origStart.dep : origStart.arr);
+
+      const floorDep = allowEarlyStart
+        ? 0
+        : (
+            minTargetDep !== null
+              ? minTargetDep
+              : (origStart.dep > 0 ? origStart.dep : origStart.arr)
+          );
 
       const clampedDep = Math.max(floorDep, targetDepTime);
-      const isLastActive = this.findNextActiveIndex(stopsArr, fromStopIndex) < 0;
+      const isLastActive =
+        this.findNextActiveIndex(stopsArr, fromStopIndex) < 0;
 
       if (isLastActive) {
         startStop.arr = clampedDep;
         startStop.dep = 0;
       } else {
         startStop.dep = clampedDep;
+
         if (startStop.pass) {
           startStop.arr = clampedDep;
         }
@@ -195,36 +212,66 @@ window.TrainGame = window.TrainGame || {};
       }
 
       let prevIdx = fromStopIndex;
-      for (let idx = fromStopIndex + 1; idx < stopsArr.length; idx++) {
+
+      for (
+        let idx = fromStopIndex + 1;
+        idx < stopsArr.length;
+        idx++
+      ) {
         const currStop = stopsArr[idx];
+
         if (currStop.cancelled) continue;
 
         const prevStop = stopsArr[prevIdx];
         const origPrev = this.origStops[prevIdx];
         const origCurr = this.origStops[idx];
 
-        const basePrevDep = origPrev.dep > 0 ? origPrev.dep : origPrev.arr;
-        const baseCurrArr = origCurr.arr > 0 ? origCurr.arr : origCurr.dep;
-        const standardTravelTime = Math.max(30, baseCurrArr - basePrevDep);
+        const basePrevDep =
+          origPrev.dep > 0 ? origPrev.dep : origPrev.arr;
 
-        const prevDepTime = prevStop.dep > 0 ? prevStop.dep : prevStop.arr;
+        const baseCurrArr =
+          origCurr.arr > 0 ? origCurr.arr : origCurr.dep;
+
+        const standardTravelTime = Math.max(
+          30,
+          baseCurrArr - basePrevDep
+        );
+
+        const prevDepTime =
+          prevStop.dep > 0 ? prevStop.dep : prevStop.arr;
+
         const newArrTime = prevDepTime + standardTravelTime;
+
         currStop.arr = newArrTime;
 
-        const nextActive = this.findNextActiveIndex(stopsArr, idx);
+        const nextActive =
+          this.findNextActiveIndex(stopsArr, idx);
+
         if (nextActive < 0) {
           currStop.dep = 0;
         } else if (currStop.pass) {
           currStop.dep = newArrTime;
         } else {
-          const planDep = origCurr.dep > 0 ? origCurr.dep : origCurr.arr;
-          const dwellReq = Math.max(MIN_DWELL, currStop.minDwellOverride || 0);
-          currStop.dep = Math.max(planDep, newArrTime + dwellReq);
+          const planDep =
+            origCurr.dep > 0 ? origCurr.dep : origCurr.arr;
+
+          const dwellReq = Math.max(
+            MIN_DWELL,
+            currStop.minDwellOverride || 0
+          );
+
+          // 遅延回復後も、各駅の最低停車時間は維持する。
+          // 元の発車時刻より早く到着した場合は元の時刻まで待つ。
+          currStop.dep = Math.max(
+            planDep,
+            newArrTime + dwellReq
+          );
         }
 
         if (flagName) {
           currStop[flagName] = true;
         }
+
         prevIdx = idx;
       }
 
