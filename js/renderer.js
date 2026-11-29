@@ -191,12 +191,16 @@ window.TrainGame = window.TrainGame || {};
       // 4. 運行実績・見込みダイヤ（実線）＆衝突赤色ハイライト描画
       this.renderActualTimetable(ctx);
 
-      // 5. 衝突交差マーカー描画 (改善点4)
+      // 5. 衝突交差マーカー描画
       this.renderConflictMarkers(ctx);
 
-      // 6. ドラッグ中の仮スジプレビュー描画 (改善点1, 2, 3)
-      if (this.isDraggingTrain && this.draggedTrain) {
-        this.renderGhostTrain(ctx, this.draggedTrain);
+      // 6. ドラッグ中の仮スジプレビュー描画
+      const previewTrain = this.isDraggingTrain
+        ? this.draggedTrain
+        : (TG.UI ? TG.UI.pendingTrain : null);
+
+      if (previewTrain && previewTrain.hasPendingDraft()) {
+        this.renderGhostTrain(ctx, previewTrain);
       }
 
       // 7. 現在時刻ライン（赤縦線）
