@@ -28,7 +28,11 @@ window.TrainGame = window.TrainGame || {};
       // スコア用統計
       this.delayEventCount = 0;
       this.externalDelaySeconds = 0;
-      this.nextEventTime = this.currentTime + 75; // 初回トラブルは75秒後
+      // ゲーム開始から30秒間は遅延イベントを発生させない
+      this.delayEventStartTime = TG.CONFIG.START_TIME + 30;
+
+      // 最初の遅延イベントはゲーム開始30秒後から抽選可能
+      this.nextEventTime = this.delayEventStartTime;
 
       this.isGameOver = false;
       this.gameOverReason = null; // 'collision' | 'mission_complete'
@@ -980,38 +984,86 @@ window.TrainGame = window.TrainGame || {};
       return null;
     }
 
-    // 突発遅延イベント (現在時刻においてのみ発生し、そこから後ろへ影響する)
+   // ================================================================
+    // 突発遅延イベント
+    // ・ゲーム開始30秒間は発生しない
+    // ・30秒経過後、150～270秒のランダムな間隔で発生
+    // ・発生時点の現在時刻からのみ遅延を反映
+    // ・過去のダイヤは変更しない
+    // ================================================================
     checkRandomEvents() {
-      if (this.currentTime < this.nextEventTime) return;
-      this.nextEventTime = this.currentTime + 150 + Math.random() * 120; // 時々発生 (2.5〜4.5分毎)
 
-      const candidates = this.trains.filter(t =>
-        !t.isFinished() &&
-        !t.isFullyCancelled() &&
-        t.status !== 'scheduled' &&
-        !t.activeIncident
-      );
-      if (candidates.length === 0) return;
+        // ゲーム開始から30秒間は遅延を発生させない
+        if (this.currentTime < this.delayEventStartTime) {
+            return;
+        }
 
-      const train = candidates[Math.floor(Math.random() * candidates.length)];
-      const eventTpl = TG.CONFIG.DELAY_EVENTS[Math.floor(Math.random() * TG.CONFIG.DELAY_EVENTS.length)];
-      const delayDuration = Math.floor(eventTpl.minDelay + Math.random() * (eventTpl.maxDelay - eventTpl.minDelay));
+        // 次回イベント発生時刻に達していなければ何もしない
+        if (this.currentTime < this.nextEventTime) {
+            return;
+        }
 
-      train.activeIncident = {
-        title: eventTpl.title,
-        remaining: delayDuration,
-        total: delayDuration
-      };
+        // 次回イベントを150～270秒後に設定
+        this.nextEventTime =
+            this.currentTime + 150 + Math.random() * 120;
 
-      // 現在時刻以降のスケジュールのみ遅延させる
-      train.applyRealtimeDelayAtCurrentTime(delayDuration, this.currentTime, eventTpl.title);
-      this.delayEventCount++;
-      this.externalDelaySeconds += delayDuration;
+        // 現在運行中で、遅延イベントが発生していない列車を抽出
+        const candidates = this.trains.filter(t =>
+            !t.isFinished() &&
+            !t.isFullyCancelled() &&
+            t.status !== 'scheduled' &&
+            !t.activeIncident
+        );
 
-      // 折り返し・接続へ伝播
-      this.propagateLinkedSchedules(true);
+        // 対象列車がいなければ今回は発生させない
+        if (candidates.length === 0) {
+            return;
+        }
 
-      this.addLog('warn', `🚨 突発遅延発生 [${TG.formatTimeShort(this.currentTime)}]: ${train.name} (${eventTpl.title} / +${Math.round(delayDuration / 60)}分)`);
+        // 対象列車をランダムに選択
+        const train = candidates[
+            Math.floor(Math.random() * candidates.length)
+        ];
+
+        // 遅延内容をランダムに選択
+        const eventTpl = TG.CONFIG.DELAY_EVENTS[
+            Math.floor(Math.random() * TG.CONFIG.DELAY_EVENTS.length)
+        ];
+
+        // 遅延時間をランダムに決定
+        const delayDuration = Math.floor(
+            eventTpl.minDelay +
+            Math.random() * (eventTpl.maxDelay - eventTpl.minDelay)
+        );
+
+        // 選択した列車に遅延イベントを設定
+        train.activeIncident = {
+            title: eventTpl.title,
+            remaining: delayDuration,
+            total: delayDuration
+        };
+
+        // 現在時刻を基準に遅延を反映
+        // 過去の時刻は変更せず、現在時刻以降にのみ伝播させる
+        train.applyRealtimeDelayAtCurrentTime(
+            delayDuration,
+            this.currentTime,
+            eventTpl.title
+        );
+
+        // 遅延統計を更新
+        this.delayEventCount++;
+        this.externalDelaySeconds += delayDuration;
+
+        // 折り返し列車・接続列車へ遅延を伝播
+        this.propagateLinkedSchedules(true);
+
+        // 運行ログに記録
+        this.addLog(
+            'warn',
+            `🚨 突発遅延発生 [${TG.formatTimeShort(this.currentTime)}]: ` +
+            `${train.name} (${eventTpl.title} / +${Math.round(delayDuration / 60)}分)`
+        );
     }
 
     // ================================================================
