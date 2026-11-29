@@ -485,76 +485,144 @@ window.TrainGame = window.TrainGame || {};
         ctx.fillText(label, cx, cy - 14);
       });
     }
-
-    // --- 6. ドラッグ中の仮スジプレビュー (改善点1, 2, 3) ---
+    
+    // --- 6. ドラッグ中の仮スジプレビュー ---
     renderGhostTrain(ctx, train) {
-      const fromIdx = this.dragFromStopIdx !== null ? this.dragFromStopIdx : 0;
-      const shiftSec = this.dragCurrentShiftSec; // 常に >= 0 (前倒し禁止)
+      const fromIdx = this.dragFromStopIdx !== null
+        ? this.dragFromStopIdx
+        : 0;
 
-      // 改善点2 & 3: 出発点以降のみ遅延＋最小停車時間30秒＆自動遅延回復ロジック適用
-      const ghostStops = train.calculateDelayedSchedule(fromIdx, shiftSec);
+      // 仮置きされたダイヤを取得する
+      // calculateDelayedSchedule() ではなく getEffectiveStops() を使用
+      const ghostStops = train.getEffectiveStops();
 
-      ctx.strokeStyle = '#facc15';
-      ctx.lineWidth = 2.8;
-      ctx.setLineDash([5, 3]);
+      if (!ghostStops || ghostStops.length === 0) return;
 
-      ctx.beginPath();
+      // 黄色の破線で仮スジを描画
+      ctx.save();
+      ctx.strokeStyle = '#eab308';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([8, 5]);
+      ctx.shadowColor = 'rgba(234, 179, 8, 0.45)';
+      ctx.shadowBlur = 5;
+
       let plotted = false;
 
-      ghostStops.forEach(stop => {
-        const st = TG.getStation(stop.stationId);
-        if (!st) return;
-        const y = this.distToY(st.distance);
+      // ドラッグ開始駅以降の仮スジを描画
+      for (let i = fromIdx; i < ghostStops.length; i++) {
+        const stop = ghostStops[i];
 
-        const depTime = stop.dep > 0 ? stop.dep : null;
-        const arrTime = stop.arr > 0 ? stop.arr : depTime;
+        if (!stop || stop.cancelled) continue;
+
+        const station = TG.getStation(stop.stationId);
+        if (!station) continue;
+
+        const y = this.distToY(station.distance);
+
+        const arrTime = stop.arr > 0 ? stop.arr : stop.dep;
+        const depTime = stop.dep > 0 ? stop.dep : arrTime;
 
         const xArr = this.timeToX(arrTime);
-        const xDep = depTime ? this.timeToX(depTime) : xArr;
+        const xDep = this.timeToX(depTime);
 
         if (!plotted) {
-          ctx.moveTo(xDep, y);
+          // ドラッグ開始駅
+          ctx.beginPath();
+          ctx.moveTo(xArr, y);
+
+          if (xDep !== xArr) {
+            ctx.lineTo(xDep, y);
+          }
+
           plotted = true;
         } else {
+          // 駅間の走行線
           ctx.lineTo(xArr, y);
+
+          // 駅での停車線
           if (xDep !== xArr) {
             ctx.lineTo(xDep, y);
           }
         }
-      });
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      // 出発点ノード (ドラッグ対象駅) に強調リング
-      const startStop = ghostStops[fromIdx];
-      const stFrom = TG.getStation(startStop.stationId);
-      if (stFrom) {
-        const yFrom = this.distToY(stFrom.distance);
-        const xFrom = this.timeToX(startStop.dep > 0 ? startStop.dep : startStop.arr);
-
-        ctx.strokeStyle = '#facc15';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.arc(xFrom, yFrom, 9, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // 情報バッジ
-        const shiftMin = Math.round(shiftSec / 60);
-        const badgeText = `[${stFrom.name}発] +${shiftMin}分遅延 (最小停車30秒で自動回復)`;
-
-        ctx.font = 'bold 11px sans-serif';
-        const bw = ctx.measureText(badgeText).width + 16;
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(xFrom - bw / 2, yFrom - 28, bw, 22);
-        ctx.strokeStyle = '#facc15';
-        ctx.strokeRect(xFrom - bw / 2, yFrom - 28, bw, 22);
-
-        ctx.fillStyle = '#facc15';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(badgeText, xFrom, yFrom - 17);
       }
+
+      if (plotted) {
+        ctx.stroke();
+      }
+
+      ctx.setLineDash([]);
+      ctx.shadowBlur = 0;
+
+      // ドラッグ開始駅の強調表示
+      const startStop = ghostStops[fromIdx];
+
+      if (startStop) {
+        const startStation = TG.getStation(startStop.stationId);
+
+        if (startStation) {
+          const y = this.distToY(startStation.distance);
+
+          const startTime = startStop.dep > 0
+            ? startStop.dep
+            : startStop.arr;
+
+          const x = this.timeToX(startTime);
+
+          // 黄色の強調リング
+          ctx.beginPath();
+          ctx.arc(x, y, 10, 0, Math.PI * 2);
+          ctx.strokeStyle = '#eab308';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+
+          // 仮置き情報バッジ
+          const shiftMin = Math.round(
+            this.dragCurrentShiftSec / 60
+          );
+
+          const badgeText =
+            `[${startStation.name}発] +${shiftMin}分遅延`;
+
+          ctx.font = 'bold 12px sans-serif';
+
+          const badgeWidth =
+            ctx.measureText(badgeText).width + 20;
+
+          const badgeX = x - badgeWidth / 2;
+          const badgeY = y - 34;
+
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.95)';
+          ctx.fillRect(
+            badgeX,
+            badgeY,
+            badgeWidth,
+            24
+          );
+
+          ctx.strokeStyle = '#eab308';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(
+            badgeX,
+            badgeY,
+            badgeWidth,
+            24
+          );
+
+          ctx.fillStyle = '#facc15';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+
+          ctx.fillText(
+            badgeText,
+            x,
+            badgeY + 12
+          );
+        }
+      }
+
+      ctx.restore();
     }
+
 
     // --- 7. 現在時刻バー ---
     renderCurrentTimeLine(ctx, h) {
