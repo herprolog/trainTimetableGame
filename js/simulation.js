@@ -1059,11 +1059,17 @@ window.TrainGame = window.TrainGame || {};
             this.currentTime + 150 + Math.random() * 120;
 
         // 現在運行中で、遅延イベントが発生していない列車を抽出
+                // 運行中・駅停車中・信号待ち中の列車を対象にする。
+        // scheduled（まだ運行開始していない列車）は対象外。
         const candidates = this.trains.filter(t =>
-            !t.isFinished() &&
-            !t.isFullyCancelled() &&
-            t.status !== 'scheduled' &&
-            !t.activeIncident
+          !t.isFinished() &&
+          !t.isFullyCancelled() &&
+          (
+            t.status === 'running' ||
+            t.status === 'stopped' ||
+            t.status === 'waiting_signal'
+          ) &&
+          !t.activeIncident
         );
 
         // 対象列車がいなければ今回は発生させない
