@@ -672,38 +672,22 @@ window.TrainGame = window.TrainGame || {};
       ctx.lineTo(120, h);
       ctx.stroke();
 
-      const yTokyo = this.distToY(0.0);
-      const yShimoda = this.distToY(TG.CONFIG.ROUTE_LENGTH_KM);
+      const yStart = this.distToY(0);
+      const yEnd = this.distToY(TG.CONFIG.ROUTE_LENGTH_KM);
 
-      // 複線区間
+      // 博多〜熊本は全区間複線
       ctx.fillStyle = '#0284c7';
       ctx.fillRect(
         112,
-        Math.max(0, yTokyo),
+        Math.max(0, yStart),
         6,
-        Math.max(0, yAtami - yTokyo)
+        Math.max(0, Math.min(h, yEnd) - Math.max(0, yStart))
       );
 
-      // 単線区間
-      ctx.fillStyle = '#f59e0b';
-      ctx.fillRect(
-        114,
-        Math.max(0, yAtami),
-        2,
-        Math.max(0, yShimoda - yAtami)
-      );
-
-      // 区間ラベル
       ctx.font = '9px sans-serif';
       ctx.textAlign = 'left';
-
       ctx.fillStyle = '#0369a1';
       ctx.fillText('║ 複線区間', 6, 22);
-
-      if (yAtami >= 0 && yAtami <= h) {
-        ctx.fillStyle = '#b45309';
-        ctx.fillText('│ 単線区間', 6, yAtami + 14);
-      }
 
       // 各駅名
       TG.CONFIG.STATIONS.forEach(st => {
