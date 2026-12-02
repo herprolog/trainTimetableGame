@@ -142,7 +142,7 @@ function showStation(station,canvasY){
  const hint=document.getElementById("stationHint");
  const facility=D.stationFacilities&&D.stationFacilities[station[0]];
  hint.textContent=facility
-  ? (station[1]+"｜駅構内線路数："+facility.trackCount+"線｜"+(facility.passing?"行き違い可能":"行き違い不可")+(facility.note?"｜"+facility.note:""))
+  ? (station[1]+"｜"+(facility.passing?"行き違い設備あり":"行き違い設備なし")+(facility.platformNote?"｜"+facility.platformNote:"｜番線番号は列車別の公式時刻表で確認"))
   : station[1]+"｜設備情報未設定";
  hint.style.top=Math.max(8,Math.min(height-34,canvasY-14))+"px";
  hint.classList.add("visible");
