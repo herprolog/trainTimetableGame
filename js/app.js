@@ -2,7 +2,7 @@
 "use strict";
 const D=window.RAIL_DATA, canvas=document.getElementById("diagramCanvas"), ctx=canvas.getContext("2d");
 const LEFT=120, TOP=40, BASE_H=2200, START=3*3600, END=27*3600;
-let PX_HOUR=0, DEFAULT_PX_HOUR=0;
+let PX_HOUR=0, DEFAULT_PX_HOUR=0, DIST_SCALE=1;
 let direction="down", panX=-2*PX_HOUR, panY=0, dragging=false, dragX=0, dragY=0, startPanX=0, startPanY=0;
 let width=0,height=0,dpr=1, pointerMoved=false, suppressClick=false, hintTimer=null;
 const stationIndex=new Map(D.stationRows.map((s,i)=>[s[0],i]));
@@ -20,8 +20,8 @@ function resize(){
  updateScaleLabel();clamp();render();
 }
 function xTime(t){return LEFT+panX+(t-START)/3600*PX_HOUR;}
-function yDist(km){return TOP+panY+(km/154.1)*BASE_H;}
-function clamp(){const minY=Math.min(0,height-BASE_H-60);panY=Math.max(minY,Math.min(30,panY));const minX=width-(END-START)/3600*PX_HOUR-LEFT;panX=Math.max(minX,Math.min(0,panX));}
+function yDist(km){return TOP+panY+(km/154.1)*BASE_H*DIST_SCALE;}
+function clamp(){const contentHeight=TOP+BASE_H*DIST_SCALE;const minY=Math.min(0,height-contentHeight-60);panY=Math.max(minY,Math.min(30,panY));const minX=width-(END-START)/3600*PX_HOUR-LEFT;panX=Math.max(minX,Math.min(0,panX));}
 function trains(){
  const rows=direction==="down"?D.kumamotoDownDepartures:D.kumamotoUpDepartures;
  return rows.map((r,i)=>({time:timeSeconds(r[0]),dest:r[1],type:r[2],name:(r[3]||((r[2]==="rapid"?"快速":r[2]==="express"?"特急":"普通")+" "+(D.destinationNames[r[1]]||r[1]))),id:i}));
@@ -132,6 +132,28 @@ const scaleResetButton=document.getElementById("scaleReset");
 scaleDownButton.onclick=()=>setScale(PX_HOUR/1.4);
 scaleUpButton.onclick=()=>setScale(PX_HOUR*1.4);
 scaleResetButton.onclick=()=>setScale(DEFAULT_PX_HOUR);
+function setDistanceScale(next){
+ const center=height/2, anchorKm=((center-TOP-panY)/(BASE_H*DIST_SCALE))*154.1;
+ DIST_SCALE=Math.max(0.4,Math.min(3.5,next));
+ panY=center-TOP-(anchorKm/154.1)*BASE_H*DIST_SCALE;
+ updateScaleLabel();clamp();render();
+}
+document.getElementById("distanceScaleDown").onclick=()=>setDistanceScale(DIST_SCALE/1.25);
+document.getElementById("distanceScaleUp").onclick=()=>setDistanceScale(DIST_SCALE*1.25);
+document.getElementById("distanceScaleReset").onclick=()=>setDistanceScale(1);
+
+// テンキー：4/6＝時間縮尺、2/8＝駅間隔、5＝両方を標準に戻す
+window.addEventListener("keydown",e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey)return;
+ const target=e.target;
+ if(target&&(target.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(target.tagName)))return;
+ const key=e.code;
+ if(key==="Numpad4"){e.preventDefault();setScale(PX_HOUR/1.25);}
+ else if(key==="Numpad6"){e.preventDefault();setScale(PX_HOUR*1.25);}
+ else if(key==="Numpad2"){e.preventDefault();setDistanceScale(DIST_SCALE/1.25);}
+ else if(key==="Numpad8"){e.preventDefault();setDistanceScale(DIST_SCALE*1.25);}
+ else if(key==="Numpad5"){e.preventDefault();setScale(DEFAULT_PX_HOUR);setDistanceScale(1);}
+});
 window.addEventListener("resize",resize);
 resize();
 })();
