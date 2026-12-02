@@ -1,9 +1,10 @@
 (function(){
 "use strict";
 const D=window.RAIL_DATA, canvas=document.getElementById("diagramCanvas"), ctx=canvas.getContext("2d");
-const LEFT=120, TOP=40, BASE_H=2200, PX_HOUR=700, START=3*3600, END=27*3600;
+const LEFT=120, TOP=40, BASE_H=2200, START=3*3600, END=27*3600;
+let PX_HOUR=700;
 let direction="down", panX=-2*PX_HOUR, panY=0, dragging=false, dragX=0, dragY=0, startPanX=0, startPanY=0;
-let width=0,height=0,dpr=1;
+let width=0,height=0,dpr=1, pointerMoved=false;
 const stationIndex=new Map(D.stationRows.map((s,i)=>[s[0],i]));
 const stationById=new Map(D.stationRows.map(s=>[s[0],s]));
 const colors={local:"#111827",rapid:"#1d4ed8",express:"#b91c1c"};
@@ -84,10 +85,46 @@ function render(){
 function setDirection(next){direction=next;document.querySelectorAll(".direction-btn").forEach(b=>{const active=b.dataset.direction===next;b.classList.toggle("active",active);b.classList.toggle("btn-primary",active);b.classList.toggle("btn-outline",!active);});render();}
 document.querySelectorAll(".direction-btn").forEach(b=>b.addEventListener("click",()=>setDirection(b.dataset.direction)));
 canvas.addEventListener("wheel",e=>{e.preventDefault();if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))panX-=e.deltaY||e.deltaX;else panY-=e.deltaY;clamp();render();},{passive:false});
-canvas.addEventListener("pointerdown",e=>{dragging=true;dragX=e.clientX;dragY=e.clientY;startPanX=panX;startPanY=panY;canvas.setPointerCapture(e.pointerId);canvas.style.cursor="grabbing";});
-canvas.addEventListener("pointermove",e=>{if(!dragging)return;panX=startPanX+(e.clientX-dragX);panY=startPanY+(e.clientY-dragY);clamp();render();});
-canvas.addEventListener("pointerup",()=>{dragging=false;canvas.style.cursor="grab";});
+canvas.addEventListener("pointerdown",e=>{dragging=true;pointerMoved=false;dragX=e.clientX;dragY=e.clientY;startPanX=panX;startPanY=panY;canvas.setPointerCapture(e.pointerId);canvas.style.cursor="grabbing";});
+canvas.addEventListener("pointermove",e=>{if(!dragging)return;if(Math.abs(e.clientX-dragX)>4||Math.abs(e.clientY-dragY)>4)pointerMoved=true;panX=startPanX+(e.clientX-dragX);panY=startPanY+(e.clientY-dragY);clamp();render();});
+canvas.addEventListener("pointerup",e=>{
+ if(dragging&&!pointerMoved){
+  const rect=canvas.getBoundingClientRect(), y=e.clientY-rect.top;
+  if(e.clientX-rect.left<LEFT){
+   let nearest=null,dist=Infinity;
+   D.stationRows.forEach(s=>{const d=Math.abs(y-yDist(s[2]));if(d<dist){dist=d;nearest=s;}});
+   if(nearest&&dist<12)showStation(nearest);
+  }
+ }
+ dragging=false;canvas.style.cursor="grab";
+});
 canvas.addEventListener("pointercancel",()=>{dragging=false;canvas.style.cursor="grab";});
+function showStation(station){
+ const modal=document.getElementById("stationModal");
+ document.getElementById("stationModalTitle").textContent=station[1];
+ document.getElementById("stationModalBody").innerHTML=
+  '<dl class="station-detail-list">'+
+  '<div><dt>駅名</dt><dd>'+station[1]+'</dd></div>'+
+  '<div><dt>番線数</dt><dd>'+station[3]+'番線</dd></div>'+
+  '<div><dt>熊本駅からの距離</dt><dd>'+Number(station[2]).toFixed(1)+' km</dd></div>'+
+  '<div><dt>主要駅</dt><dd>'+(station[4]?'はい':'いいえ')+'</dd></div>'+
+  '</dl><p class="station-detail-note">番線数は路線データに登録されている値です。ホームの運用・番線の使用状況を示すものではありません。</p>';
+ modal.classList.remove("hidden");
+}
+function closeStation(){document.getElementById("stationModal").classList.add("hidden");}
+document.getElementById("stationModalClose").addEventListener("click",closeStation);
+document.getElementById("stationModal").addEventListener("click",e=>{if(e.target.id==="stationModal")closeStation();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeStation();});
+function setScale(next){
+ const center=width/2, anchor=START+(center-LEFT-panX)/PX_HOUR;
+ PX_HOUR=Math.max(175,Math.min(2800,next));
+ panX=center-LEFT-(anchor-START)/3600*PX_HOUR;
+ document.getElementById("scaleLabel").textContent=(PX_HOUR/700).toFixed(2).replace(/0+$/,"").replace(/\\.$/,"")+"倍";
+ clamp();render();
+}
+document.getElementById("scaleDown").addEventListener("click",()=>setScale(PX_HOUR/1.4));
+document.getElementById("scaleUp").addEventListener("click",()=>setScale(PX_HOUR*1.4));
+document.getElementById("scaleReset").addEventListener("click",()=>setScale(700));
 window.addEventListener("resize",resize);
 resize();
 })();
