@@ -108,6 +108,31 @@ window.RAIL_DATA = {
       number: "3225M", type: "rapid", name: "快速 3225M", source: "https://www.jrkyushu-timetable.jp/sp/2612/0024/00248601.html?t=2828302l&d=20261202",
       path: [["hakata","08:19"],["minami_fukuoka","08:26"]]
     }
+    ,
+    {
+      number: "131M", type: "local", name: "普通 131M", source: "https://www.jrkyushu-timetable.jp/sp/2612/0025/00251801.html?t=2828302l&d=20261202",
+      path: [["hakata","08:24"],["takeshita","08:28"],["sasabaru","08:31"],["minami_fukuoka","08:38"],["kasuga","08:40"],["onojo","08:42"],["mizuki","08:44"],["tofuro_minami","08:47"],["futsukaichi","08:53"],["tenpaizan","08:56"],["haruda","09:00"],["keyakidai","09:03"],["kiyama","09:05"],["yayoigaoka","09:08"],["tashiro","09:10"],["tosu","09:21"],["hizen_asahi","09:25"],["kurume","09:28"]]
+    },
+    {
+      number: "133M", type: "local", name: "普通 133M", source: "https://www.jrkyushu-timetable.jp/sp/2612/0020/00200601.html?t=2828302l&d=20261202",
+      path: [["hakata","08:34"],["takeshita","08:38"],["sasabaru","08:41"],["minami_fukuoka","08:43"]]
+    },
+    {
+      number: "4223M", type: "rapid", name: "快速 4223M", source: "https://www.jrkyushu-timetable.jp/sp/2612/0024/00248701.html?t=2828302l&d=20261202",
+      path: [["hakata","08:42"],["minami_fukuoka","08:50"],["onojo","08:54"],["futsukaichi","08:59"],["haruda","09:04"],["kiyama","09:12"],["tosu","09:18"]]
+    },
+    {
+      number: "2133M", type: "local", name: "普通 2133M", source: "https://www.jrkyushu-timetable.jp/sp/2612/0020/00200801.html?t=2828302l&d=20261202",
+      path: [["hakata","08:49"],["takeshita","08:52"],["sasabaru","08:55"],["minami_fukuoka","09:03"],["kasuga","09:05"],["onojo","09:08"],["mizuki","09:10"],["tofuro_minami","09:13"],["futsukaichi","09:15"]]
+    },
+    {
+      number: "135M", type: "local", name: "普通 135M", source: "https://www.jrkyushu-timetable.jp/sp/2612/0017/00173601.html?t=2828302l&d=20261202",
+      path: [["hakata","08:57"],["takeshita","09:01"],["sasabaru","09:04"],["minami_fukuoka","09:08"],["kasuga","09:10"],["onojo","09:12"],["mizuki","09:15"],["tofuro_minami","09:18"],["futsukaichi","09:20"],["tenpaizan","09:23"],["haruda","09:30"],["keyakidai","09:33"],["kiyama","09:38"],["yayoigaoka","09:41"],["tashiro","09:44"],["tosu","09:47"]]
+    },
+    {
+      number: "3227M", type: "rapid", name: "快速 3227M", source: "https://www.jrkyushu-timetable.jp/sp/2612/0024/00248801.html?t=2828302l&d=20261202",
+      path: [["hakata","09:03"],["minami_fukuoka","09:11"]]
+    }
   ],
   kumamotoDownDepartures: [
     ["05:59", "yatsushiro", "local"],
