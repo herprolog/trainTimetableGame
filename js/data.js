@@ -867,7 +867,8 @@ window.RAIL_DATA = {
         "09:09"
       ]
     ],
-    "direction": "down"
+    "direction": "down",
+    "temporaryWaits": [{"station":"minami_kumamoto","atSeconds":30632,"durationSeconds":60,"reason":"single_track_conflict"},{"station":"tatsutaguchi","atSeconds":31210,"durationSeconds":120,"reason":"single_track_conflict"},{"station":"musashizuka","atSeconds":31610,"durationSeconds":60,"reason":"single_track_conflict"},{"station":"sanrigi","atSeconds":31900,"durationSeconds":420,"reason":"single_track_conflict"},{"station":"haramizu","atSeconds":32210,"durationSeconds":540,"reason":"single_track_conflict"}]
   },
   {
     "number": "1441M",
@@ -1622,7 +1623,8 @@ window.RAIL_DATA = {
         "12:24"
       ]
     ],
-    "direction": "down"
+    "direction": "down",
+    "temporaryWaits": [{"station":"musashizuka","atSeconds":43638,"durationSeconds":120,"reason":"single_track_conflict"},{"station":"haramizu","atSeconds":44072,"durationSeconds":420,"reason":"single_track_conflict"}]
   },
   {
     "number": "1459M",
@@ -1947,7 +1949,8 @@ window.RAIL_DATA = {
         "higo_ozu",
         "14:06"
       ]
-    ]
+    ],
+    "temporaryWaits": [{"station":"hikari_no_mori","atSeconds":50108,"durationSeconds":240,"reason":"single_track_conflict"},{"station":"haramizu","atSeconds":50419,"durationSeconds":360,"reason":"single_track_conflict"}]
   },
   {
     "number": "431D",
@@ -2320,7 +2323,8 @@ window.RAIL_DATA = {
         "higo_ozu",
         "16:03"
       ]
-    ]
+    ],
+    "temporaryWaits": [{"station":"kumamoto","atSeconds":55380,"durationSeconds":600,"reason":"single_track_conflict"},{"station":"suizenji","atSeconds":55974,"durationSeconds":60,"reason":"single_track_conflict"},{"station":"tatsutaguchi","atSeconds":56252,"durationSeconds":600,"reason":"single_track_conflict"},{"station":"hikari_no_mori","atSeconds":56781,"durationSeconds":180,"reason":"single_track_conflict"}]
   },
   {
     "number": "1473M",
@@ -6574,7 +6578,8 @@ window.RAIL_DATA = {
         "kumamoto",
         "11:21"
       ]
-    ]
+    ],
+    "temporaryWaits": [{"station":"musashizuka","atSeconds":39516,"durationSeconds":480,"reason":"single_track_conflict"},{"station":"suizenji","atSeconds":39981,"durationSeconds":480,"reason":"single_track_conflict"}]
   },
   {
     "number": "1462M",
@@ -8087,7 +8092,8 @@ window.RAIL_DATA = {
         "kumamoto",
         "15:05"
       ]
-    ]
+    ],
+    "temporaryWaits": [{"station":"haramizu","atSeconds":52699,"durationSeconds":300,"reason":"single_track_conflict"},{"station":"musashizuka","atSeconds":53216,"durationSeconds":240,"reason":"single_track_conflict"}]
   },
   {
     "number": "8094D",
@@ -8116,7 +8122,8 @@ window.RAIL_DATA = {
         "kumamoto",
         "17:08"
       ]
-    ]
+    ],
+    "temporaryWaits": [{"station":"suizenji","atSeconds":61099,"durationSeconds":540,"reason":"single_track_conflict"}]
   },
   {
     "number": "1490M",
@@ -9503,7 +9510,8 @@ window.RAIL_DATA = {
         "kumamoto",
         "18:48"
       ]
-    ]
+    ],
+    "temporaryWaits": [{"station":"sanrigi","atSeconds":66250,"durationSeconds":120,"reason":"single_track_conflict"},{"station":"tatsutaguchi","atSeconds":66868,"durationSeconds":420,"reason":"single_track_conflict"},{"station":"minami_kumamoto","atSeconds":67389,"durationSeconds":180,"reason":"single_track_conflict"}]
   },
   {
     "number": "448D",
