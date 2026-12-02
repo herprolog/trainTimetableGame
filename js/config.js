@@ -1,6 +1,13 @@
 /**
- * config.js - 東海道本線・伊東線・伊豆急行線 (全41駅)
- * 1時間周期のパターンダイヤ・折り返し・接続定義
+ * config.js - JR九州 鹿児島本線 博多〜八代
+ * 2026-12-02（水）平日ダイヤを基準にした駅・線路・列車設定
+ *
+ * 時刻データ:
+ * - 博多駅の鹿児島本線下り普通・快速発車時刻表
+ * - 八代駅の鹿児島本線上り発車時刻表
+ * - 列車詳細ページで全停車駅時刻を確認できた八代→熊本の列車は実時刻を使用
+ * - その他は発駅時刻・行先を公式時刻表から取得し、途中駅時刻を距離と標準所要時間から補間
+ *   （補間時刻を実時刻として扱わないこと）
  */
 window.TrainGame = window.TrainGame || {};
 const TrainGame = window.TrainGame;
@@ -8,131 +15,105 @@ const TrainGame = window.TrainGame;
 (function() {
   'use strict';
 
-  const STATIONS = [
-    // 複線区間 (東京〜熱海 21駅)
-    { id: 'tokyo', name: '東京', shortName: '東京', distance: 0.0, isMajor: true, trackType: 'double',
-      platforms: [
-        { id: 'TY-1', name: '8番線', direction: 'both' },
-        { id: 'TY-2', name: '9番線', direction: 'both' },
-        { id: 'TY-3', name: '10番線', direction: 'both' }
-      ] },
-    { id: 'shimbashi', name: '新橋', shortName: '新橋', distance: 1.9, trackType: 'double',
-      platforms: [{ id: 'SB-1', name: '1番線', direction: 'down' }, { id: 'SB-2', name: '2番線', direction: 'up' }] },
-    { id: 'shinagawa', name: '品川', shortName: '品川', distance: 6.8, isMajor: true, trackType: 'double',
-      platforms: [
-        { id: 'SG-1', name: '11番線(下本)', direction: 'down' },
-        { id: 'SG-2', name: '12番線(下待)', direction: 'down' },
-        { id: 'SG-3', name: '13番線(上本)', direction: 'up' },
-        { id: 'SG-4', name: '14番線(上待)', direction: 'up' }
-      ] },
-    { id: 'kawasaki', name: '川崎', shortName: '川崎', distance: 18.2, trackType: 'double',
-      platforms: [{ id: 'KW-1', name: '1番線', direction: 'down' }, { id: 'KW-2', name: '2番線', direction: 'up' }] },
-    { id: 'yokohama', name: '横浜', shortName: '横浜', distance: 28.8, isMajor: true, trackType: 'double',
-      platforms: [
-        { id: 'YK-1', name: '5番線(下本)', direction: 'down' },
-        { id: 'YK-2', name: '6番線(下待)', direction: 'down' },
-        { id: 'YK-3', name: '7番線(上本)', direction: 'up' },
-        { id: 'YK-4', name: '8番線(上待)', direction: 'up' }
-      ] },
-    { id: 'totsuka', name: '戸塚', shortName: '戸塚', distance: 40.9, trackType: 'double',
-      platforms: [{ id: 'TT-1', name: '1番線', direction: 'down' }, { id: 'TT-2', name: '2番線', direction: 'up' }] },
-    { id: 'ofuna', name: '大船', shortName: '大船', distance: 46.5, isMajor: true, trackType: 'double',
-      platforms: [
-        { id: 'OF-1', name: '1番線(下本)', direction: 'down' },
-        { id: 'OF-2', name: '2番線(下待)', direction: 'down' },
-        { id: 'OF-3', name: '3番線(上本)', direction: 'up' },
-        { id: 'OF-4', name: '4番線(上待)', direction: 'up' }
-      ] },
-    { id: 'fujisawa', name: '藤沢', shortName: '藤沢', distance: 51.1, trackType: 'double',
-      platforms: [{ id: 'FS-1', name: '1番線', direction: 'down' }, { id: 'FS-2', name: '2番線', direction: 'up' }] },
-    { id: 'tsujido', name: '辻堂', shortName: '辻堂', distance: 54.8, trackType: 'double',
-      platforms: [{ id: 'TD-1', name: '1番線', direction: 'down' }, { id: 'TD-2', name: '2番線', direction: 'up' }] },
-    { id: 'chigasaki', name: '茅ヶ崎', shortName: '茅ヶ崎', distance: 58.6, trackType: 'double',
-      platforms: [{ id: 'CG-1', name: '1番線', direction: 'down' }, { id: 'CG-2', name: '2番線', direction: 'up' }] },
-    { id: 'hiratsuka', name: '平塚', shortName: '平塚', distance: 63.8, isMajor: true, trackType: 'double',
-      platforms: [
-        { id: 'HT-1', name: '1番線(下待)', direction: 'down' },
-        { id: 'HT-2', name: '2番線(下本)', direction: 'down' },
-        { id: 'HT-3', name: '3番線(上本)', direction: 'up' },
-        { id: 'HT-4', name: '4番線(上待)', direction: 'up' }
-      ] },
-    { id: 'oiso', name: '大磯', shortName: '大磯', distance: 67.8, trackType: 'double',
-      platforms: [{ id: 'OI-1', name: '1番線', direction: 'down' }, { id: 'OI-2', name: '2番線', direction: 'up' }] },
-    { id: 'ninomiya', name: '二宮', shortName: '二宮', distance: 73.1, trackType: 'double',
-      platforms: [{ id: 'NM-1', name: '1番線', direction: 'down' }, { id: 'NM-2', name: '2番線', direction: 'up' }] },
-    { id: 'kozu', name: '国府津', shortName: '国府津', distance: 77.7, isMajor: true, trackType: 'double',
-      platforms: [
-        { id: 'KZ-1', name: '1番線(下待)', direction: 'down' },
-        { id: 'KZ-2', name: '2番線(下本)', direction: 'down' },
-        { id: 'KZ-3', name: '3番線(上本)', direction: 'up' },
-        { id: 'KZ-4', name: '4番線(上待)', direction: 'up' }
-      ] },
-    { id: 'kamonomiya', name: '鴨宮', shortName: '鴨宮', distance: 80.8, trackType: 'double',
-      platforms: [{ id: 'KM-1', name: '1番線', direction: 'down' }, { id: 'KM-2', name: '2番線', direction: 'up' }] },
-    { id: 'odawara', name: '小田原', shortName: '小田原', distance: 83.9, isMajor: true, trackType: 'double',
-      platforms: [
-        { id: 'OD-1', name: '3番線(下本)', direction: 'down' },
-        { id: 'OD-2', name: '4番線(下待)', direction: 'down' },
-        { id: 'OD-3', name: '5番線(上本)', direction: 'up' },
-        { id: 'OD-4', name: '6番線(上待)', direction: 'up' }
-      ] },
-    { id: 'hayakawa', name: '早川', shortName: '早川', distance: 86.0, trackType: 'double',
-      platforms: [{ id: 'HY-1', name: '1番線', direction: 'down' }, { id: 'HY-2', name: '2番線', direction: 'up' }] },
-    { id: 'nebukawa', name: '根府川', shortName: '根府川', distance: 90.4, trackType: 'double',
-      platforms: [{ id: 'NB-1', name: '1番線', direction: 'down' }, { id: 'NB-2', name: '2番線(中線)', direction: 'both' }, { id: 'NB-3', name: '3番線', direction: 'up' }] },
-    { id: 'manazuru', name: '真鶴', shortName: '真鶴', distance: 95.8, trackType: 'double',
-      platforms: [{ id: 'MZ-1', name: '1番線', direction: 'down' }, { id: 'MZ-2', name: '2番線', direction: 'up' }] },
-    { id: 'yugawara', name: '湯河原', shortName: '湯河原', distance: 99.1, trackType: 'double',
-      platforms: [{ id: 'YG-1', name: '1番線', direction: 'down' }, { id: 'YG-2', name: '2番線', direction: 'up' }] },
-    { id: 'atami', name: '熱海', shortName: '熱海', distance: 104.6, isMajor: true, trackType: 'double',
-      platforms: [
-        { id: 'AT-1', name: '1番線(伊東線)', direction: 'both' },
-        { id: 'AT-2', name: '2番線(下本)', direction: 'down' },
-        { id: 'AT-3', name: '3番線(上本)', direction: 'up' },
-        { id: 'AT-4', name: '4番線(伊東待)', direction: 'both' }
-      ] },
+  const START_TIME = 3 * 3600;
+  const CYCLE_DURATION = 24 * 3600;
 
-    // 単線区間 (熱海〜伊豆急下田 20駅)
-    { id: 'kinomiya', name: '来宮', shortName: '来宮', distance: 106.2, trackType: 'single', canPass: false,
-      platforms: [{ id: 'KN-1', name: '1番線', direction: 'both' }] },
-    { id: 'izu_taga', name: '伊豆多賀', shortName: '伊豆多賀', distance: 110.6, trackType: 'single', canPass: true,
-      platforms: [{ id: 'TG-1', name: '1番線(交換)', direction: 'both' }, { id: 'TG-2', name: '2番線(交換)', direction: 'both' }] },
-    { id: 'ajiro', name: '網代', shortName: '網代', distance: 113.3, trackType: 'single', canPass: true,
-      platforms: [{ id: 'AJ-1', name: '1番線(交換)', direction: 'both' }, { id: 'AJ-2', name: '2番線(交換)', direction: 'both' }] },
-    { id: 'usami', name: '宇佐美', shortName: '宇佐美', distance: 117.6, trackType: 'single', canPass: true,
-      platforms: [{ id: 'US-1', name: '1番線(交換)', direction: 'both' }, { id: 'US-2', name: '2番線(交換)', direction: 'both' }] },
-    { id: 'ito', name: '伊東', shortName: '伊東', distance: 121.5, isMajor: true, trackType: 'single', canPass: true,
-      platforms: [{ id: 'IT-1', name: '1番線', direction: 'both' }, { id: 'IT-2', name: '2番線', direction: 'both' }, { id: 'IT-3', name: '3番線', direction: 'both' }] },
-    { id: 'minami_ito', name: '南伊東', shortName: '南伊東', distance: 123.5, trackType: 'single', canPass: false,
-      platforms: [{ id: 'MI-1', name: '1番線', direction: 'both' }] },
-    { id: 'kawana', name: '川奈', shortName: '川奈', distance: 127.6, trackType: 'single', canPass: true,
-      platforms: [{ id: 'KWN-1', name: '1番線(交換)', direction: 'both' }, { id: 'KWN-2', name: '2番線(交換)', direction: 'both' }] },
-    { id: 'futo', name: '富戸', shortName: '富戸', distance: 133.0, trackType: 'single', canPass: true,
-      platforms: [{ id: 'FT-1', name: '1番線(交換)', direction: 'both' }, { id: 'FT-2', name: '2番線(交換)', direction: 'both' }] },
-    { id: 'jogasaki', name: '城ヶ崎海岸', shortName: '城ヶ崎', distance: 136.3, trackType: 'single', canPass: false,
-      platforms: [{ id: 'JG-1', name: '1番線', direction: 'both' }] },
-    { id: 'izu_kogen', name: '伊豆高原', shortName: '伊豆高原', distance: 137.4, isMajor: true, trackType: 'single', canPass: true,
-      platforms: [{ id: 'IK-1', name: '1番線(本線)', direction: 'both' }, { id: 'IK-2', name: '2番線(待避)', direction: 'both' }, { id: 'IK-3', name: '3番線', direction: 'both' }] },
-    { id: 'izu_okawa', name: '伊豆大川', shortName: '伊豆大川', distance: 142.2, trackType: 'single', canPass: true,
-      platforms: [{ id: 'IO-1', name: '1番線(交換)', direction: 'both' }, { id: 'IO-2', name: '2番線(交換)', direction: 'both' }] },
-    { id: 'izu_hokukawa', name: '伊豆北川', shortName: '伊豆北川', distance: 144.1, trackType: 'single', canPass: false,
-      platforms: [{ id: 'IH-1', name: '1番線', direction: 'both' }] },
-    { id: 'izu_atagawa', name: '伊豆熱川', shortName: '伊豆熱川', distance: 146.7, trackType: 'single', canPass: true,
-      platforms: [{ id: 'IA-1', name: '1番線(交換)', direction: 'both' }, { id: 'IA-2', name: '2番線(交換)', direction: 'both' }] },
-    { id: 'katase_shirata', name: '片瀬白田', shortName: '片瀬白田', distance: 148.9, trackType: 'single', canPass: true,
-      platforms: [{ id: 'KS-1', name: '1番線(交換)', direction: 'both' }, { id: 'KS-2', name: '2番線(交換)', direction: 'both' }] },
-    { id: 'izu_inatori', name: '伊豆稲取', shortName: '伊豆稲取', distance: 152.9, trackType: 'single', canPass: true,
-      platforms: [{ id: 'IN-1', name: '1番線(交換)', direction: 'both' }, { id: 'IN-2', name: '2番線(交換)', direction: 'both' }] },
-    { id: 'imaihama', name: '今井浜海岸', shortName: '今井浜', distance: 156.4, trackType: 'single', canPass: false,
-      platforms: [{ id: 'IM-1', name: '1番線', direction: 'both' }] },
-    { id: 'kawazu', name: '河津', shortName: '河津', distance: 158.4, trackType: 'single', canPass: true,
-      platforms: [{ id: 'KWZ-1', name: '1番線(交換)', direction: 'both' }, { id: 'KWZ-2', name: '2番線(交換)', direction: 'both' }] },
-    { id: 'inazusa', name: '稲梓', shortName: '稲梓', distance: 163.6, trackType: 'single', canPass: true,
-      platforms: [{ id: 'IZ-1', name: '1番線(交換)', direction: 'both' }, { id: 'IZ-2', name: '2番線(交換)', direction: 'both' }] },
-    { id: 'rendaiji', name: '蓮台寺', shortName: '蓮台寺', distance: 167.3, trackType: 'single', canPass: true,
-      platforms: [{ id: 'RD-1', name: '1番線(交換)', direction: 'both' }, { id: 'RD-2', name: '2番線(交換)', direction: 'both' }] },
-    { id: 'shimoda', name: '伊豆急下田', shortName: '伊豆急下田', distance: 170.2, isMajor: true, trackType: 'single', canPass: true,
-      platforms: [{ id: 'SM-1', name: '1番線', direction: 'both' }, { id: 'SM-2', name: '2番線', direction: 'both' }, { id: 'SM-3', name: '3番線', direction: 'both' }] }
+  // 営業キロ（博多を0kmに換算）。駅順は博多→八代。
+  // 小駅のホーム数は配線略図、主要駅はJR九州構内図・駅情報を照合。
+  const STATION_ROWS = [
+    ['hakata', '博多', 0.0, 8, true],
+    ['takeshita', '竹下', 2.7, 2, false],
+    ['sasabaru', '笹原', 5.1, 2, false],
+    ['minami_fukuoka', '南福岡', 6.7, 3, true],
+    ['kasuga', '春日', 7.9, 2, false],
+    ['onojo', '大野城', 9.2, 2, false],
+    ['mizuki', '水城', 10.6, 2, false],
+    ['tofuro_minami', '都府楼南', 12.8, 2, false],
+    ['futsukaichi', '二日市', 14.2, 2, true],
+    ['tenpaizan', '天拝山', 16.1, 2, false],
+    ['haruda', '原田', 19.7, 2, true],
+    ['keyakidai', 'けやき台', 21.7, 2, false],
+    ['kiyama', '基山', 23.2, 2, false],
+    ['yayoigaoka', '弥生が丘', 25.3, 2, false],
+    ['tashiro', '田代', 27.4, 2, false],
+    ['tosu', '鳥栖', 28.6, 6, true],
+    ['hizen_asahi', '肥前旭', 32.2, 2, false],
+    ['kurume', '久留米', 35.7, 5, true],
+    ['araki', '荒木', 40.6, 2, false],
+    ['nishimuta', '西牟田', 44.4, 2, false],
+    ['hainuzuka', '羽犬塚', 47.9, 2, true],
+    ['chikugo_funagoya', '筑後船小屋', 51.5, 2, false],
+    ['setaka', '瀬高', 54.0, 2, false],
+    ['minami_setaka', '南瀬高', 57.0, 2, false],
+    ['wataze', '渡瀬', 60.9, 2, false],
+    ['yoshino', '吉野', 63.7, 2, false],
+    ['ginsui', '銀水', 66.1, 2, false],
+    ['omuta', '大牟田', 69.3, 3, true],
+    ['arao', '荒尾', 73.4, 2, true],
+    ['minami_arao', '南荒尾', 76.6, 2, false],
+    ['nagasu', '長洲', 81.2, 2, false],
+    ['ohnoshita', '大野下', 85.9, 2, false],
+    ['tamana', '玉名', 90.4, 3, true],
+    ['higo_ikura', '肥後伊倉', 94.6, 2, false],
+    ['konoha', '木葉', 98.5, 2, false],
+    ['tabaruzaka', '田原坂', 102.0, 2, false],
+    ['ueki', '植木', 106.4, 2, true],
+    ['nishisato', '西里', 110.6, 2, false],
+    ['sojo_daigakumae', '崇城大学前', 113.5, 2, false],
+    ['kami_kumamoto', '上熊本', 115.1, 2, true],
+    ['kumamoto', '熊本', 118.4, 6, true],
+    ['nishi_kumamoto', '西熊本', 121.6, 2, false],
+    ['kawashiri', '川尻', 123.7, 2, false],
+    ['tomiai', '富合', 127.1, 2, false],
+    ['uto', '宇土', 129.3, 2, true],
+    ['matsubase', '松橋', 134.1, 2, false],
+    ['ogawa', '小川', 140.3, 2, false],
+    ['arisa', '有佐', 145.3, 2, false],
+    ['chitcho', '千丁', 149.4, 2, false],
+    ['shin_yatsushiro', '新八代', 151.3, 2, true],
+    ['yatsushiro', '八代', 154.1, 3, true]
+  ];
+
+  function makePlatforms(stationId, count) {
+    const result = [];
+    for (let n = 1; n <= count; n++) {
+      let direction = 'both';
+      if (count === 2) direction = n === 1 ? 'down' : 'up';
+      else if (count === 3) direction = n === 1 ? 'down' : n === 3 ? 'up' : 'both';
+      else if (count === 5) direction = n <= 2 ? 'down' : n >= 4 ? 'up' : 'both';
+      else if (count >= 6) direction = n <= Math.floor(count / 2) ? 'down' : 'up';
+      result.push({
+        id: stationId.toUpperCase() + '-' + n,
+        name: n + '番線',
+        direction: direction
+      });
+    }
+    return result;
+  }
+
+  const STATIONS = STATION_ROWS.map(function(row) {
+    return {
+      id: row[0],
+      name: row[1],
+      shortName: row[1],
+      distance: row[2],
+      isMajor: row[4],
+      trackType: 'double',
+      mainTrackCount: 2,
+      platformCount: row[3],
+      canPass: row[3] > 2,
+      platforms: makePlatforms(row[0], row[3])
+    };
+  });
+
+  // 本線は博多〜八代を通して複線。駅構内・隣接区間の追加線は別管理。
+  // 博多〜竹下は車両基地・留置線を含む複々線相当の線路群、
+  // 南福岡〜春日は本線2線に加えて待避・構内線を持つ区間。
+  const TRACK_SECTIONS = [
+    { fromId: 'hakata', toId: 'takeshita', mainTracks: 2, totalTracks: 4, label: '複線＋車両基地側線' },
+    { fromId: 'takeshita', toId: 'minami_fukuoka', mainTracks: 2, totalTracks: 2, label: '複線' },
+    { fromId: 'minami_fukuoka', toId: 'kasuga', mainTracks: 2, totalTracks: 3, label: '複線＋待避・構内線' },
+    { fromId: 'kasuga', toId: 'yatsushiro', mainTracks: 2, totalTracks: 2, label: '複線' }
   ];
 
   const TRAIN_TYPES = {
@@ -140,779 +121,322 @@ const TrainGame = window.TrainGame;
       name: '普通',
       color: '#111827',
       badgeBg: 'rgba(17, 24, 39, 0.08)',
-      speed: 78,
+      speed: 55,
       stopDuration: 35,
-      minTurnaroundTime: 120 // 普通折り返し最低2分
+      minTurnaroundTime: 120
     },
     rapid: {
-      name: '快速',
-      color: '#111827',
+      name: '快速・区間快速',
+      color: '#1d4ed8',
       badgeBg: 'rgba(37, 99, 235, 0.12)',
-      speed: 95,
-      stopDuration: 40,
-      passSpeed: 82,
-      minTurnaroundTime: 300 // 快速折り返し最低5分
+      speed: 64,
+      stopDuration: 35,
+      passSpeed: 78,
+      minTurnaroundTime: 180
     },
     express: {
-      name: '特急踊り子',
-      color: '#111827',
+      name: '特急',
+      color: '#b91c1c',
       badgeBg: 'rgba(220, 38, 38, 0.12)',
-      speed: 110,
+      speed: 85,
       stopDuration: 45,
-      passSpeed: 96,
-      minTurnaroundTime: 300 // 特急折り返し最低5分
+      passSpeed: 100,
+      minTurnaroundTime: 300
     }
   };
 
-  // 種別ごとの標準通過駅セット
-  const RAPID_PASS_STATIONS = new Set([
-    'tsujido', 'oiso', 'ninomiya', 'kamonomiya', 'hayakawa', 'nebukawa', 'manazuru'
+  const RAPID_PASS_DOWN = new Set([
+    'kasuga', 'mizuki', 'tofuro_minami', 'tenpaizan', 'keyakidai',
+    'yayoigaoka', 'tashiro', 'hizen_asahi', 'nishimuta',
+    'minami_setaka', 'wataze', 'yoshino', 'ginsui'
+  ]);
+  const RAPID_PASS_UP = new Set([
+    'ginsui', 'yoshino', 'wataze', 'minami_setaka',
+    'nishimuta', 'hizen_asahi'
   ]);
 
-  const EXPRESS_PASS_STATIONS = new Set([
-    'shimbashi', 'kawasaki', 'totsuka', 'fujisawa', 'tsujido', 'chigasaki',
-    'hiratsuka', 'oiso', 'ninomiya', 'kozu', 'kamonomiya',
-    'hayakawa', 'nebukawa', 'manazuru',
-    'kinomiya', 'izu_taga', 'ajiro', 'usami', 'minami_ito', 'kawana',
-    'futo', 'jogasaki', 'izu_okawa', 'izu_hokukawa', 'katase_shirata',
-    'imaihama', 'inazusa', 'rendaiji'
-  ]);
+  function parseClock(value) {
+    const parts = value.split(':');
+    let seconds = Number(parts[0]) * 3600 + Number(parts[1]) * 60;
+    if (seconds < START_TIME) seconds += CYCLE_DURATION;
+    return seconds;
+  }
 
   function getDefaultTrackForStation(station, direction, isWaitTrack) {
-    const plats = station.platforms;
-    if (plats.length === 1) return plats[0].id;
-    // 複線区間は方向一致する番線から選択
-    const dirPlats = plats.filter(p => p.direction === direction || p.direction === 'both');
-    const candidates = dirPlats.length > 0 ? dirPlats : plats;
+    const platforms = station.platforms || [];
+    if (platforms.length <= 1) return platforms[0] ? platforms[0].id : null;
+    const matching = platforms.filter(function(p) {
+      return p.direction === direction || p.direction === 'both';
+    });
+    const candidates = matching.length ? matching : platforms;
     if (isWaitTrack) {
-      const waitPlat = candidates.find(p => p.name.includes('待') || p.name.includes('交換'));
-      if (waitPlat) return waitPlat.id;
-      return candidates[Math.min(1, candidates.length - 1)].id;
-    }
-    const mainPlat = candidates.find(p => p.name.includes('本'));
-    if (mainPlat) return mainPlat.id;
-    if (station.trackType === 'single' && candidates.length >= 2) {
-      return direction === 'down' ? candidates[0].id : candidates[1].id;
+      const middle = candidates.find(function(p) {
+        return p.name.indexOf('中線') >= 0 || p.name.indexOf('待避') >= 0;
+      });
+      if (middle) return middle.id;
     }
     return candidates[0].id;
   }
 
-  /**
-   * 連続する全駅を含む正確な時刻表stopsを生成する
-   * - 全駅がstopsに含まれるため、待避駅追加（通過->停車）や複線追突検知が正確に行える
-   */
-  function buildCycleStops({
-    fromId,
-    toId,
-    direction,
-    type,
-    startDepSec,
-    passSet = null,
-    dwellOverrides = {},
-    trackOverrides = {}
-  }) {
-    const startIdx = STATIONS.findIndex(s => s.id === fromId);
-    const endIdx = STATIONS.findIndex(s => s.id === toId);
-    if (startIdx < 0 || endIdx < 0) return [];
+  function makeStop(station, arr, dep, direction, pass, estimated, trackOverride) {
+    const dwell = arr > 0 && dep > arr ? dep - arr : 0;
+    return {
+      stationId: station.id,
+      arr: arr,
+      dep: dep,
+      trackId: trackOverride || getDefaultTrackForStation(station, direction, dwell >= 150),
+      pass: !!pass,
+      origPass: !!pass,
+      cancelled: false,
+      estimated: !!estimated
+    };
+  }
 
-    const step = startIdx <= endIdx ? 1 : -1;
-    const defaultPassSet = passSet || (type === 'rapid' ? RAPID_PASS_STATIONS : type === 'express' ? EXPRESS_PASS_STATIONS : new Set());
-
+  function buildEstimatedStops(fromId, toId, direction, type, departureTime) {
+    const startIndex = STATIONS.findIndex(function(s) { return s.id === fromId; });
+    const endIndex = STATIONS.findIndex(function(s) { return s.id === toId; });
+    if (startIndex < 0 || endIndex < 0) return [];
+    const step = startIndex <= endIndex ? 1 : -1;
+    const passSet = type === 'rapid'
+      ? (direction === 'down' ? RAPID_PASS_DOWN : RAPID_PASS_UP)
+      : new Set();
+    let currentTime = parseClock(departureTime);
     const stops = [];
-    let currentTime = startDepSec;
 
-    for (let idx = startIdx; ; idx += step) {
-      const st = STATIONS[idx];
-      const isFirst = idx === startIdx;
-      const isLast = idx === endIdx;
-      const isPass = !isFirst && !isLast && defaultPassSet.has(st.id);
-
-      let arr = 0;
-      let dep = 0;
-
-      if (isFirst) {
-        arr = 0;
-        dep = currentTime;
+    for (let index = startIndex; ; index += step) {
+      const station = STATIONS[index];
+      const first = index === startIndex;
+      const last = index === endIndex;
+      const pass = !first && !last && passSet.has(station.id);
+      if (first) {
+        stops.push(makeStop(station, 0, currentTime, direction, false, false));
       } else {
-        const prevSt = STATIONS[idx - step];
-        const distKm = Math.abs(st.distance - prevSt.distance);
-        const isSingle = st.distance > 104.6 || prevSt.distance > 104.6;
-
-        let avgSpeed;
-        if (isSingle) {
-          avgSpeed = type === 'express' ? 62 : 52;
-        } else {
-          avgSpeed = type === 'express' ? 92 : type === 'rapid' ? 80 : 66;
-        }
-
-        let travelSec = (distKm / avgSpeed) * 3600;
-        const prevPass = stops[stops.length - 1].pass;
-        if (!prevPass) travelSec += 20;
-        if (!isPass) travelSec += 20;
-        // 30秒単位に丸め（最小90秒）
-        travelSec = Math.max(90, Math.round(travelSec / 30) * 30);
-
-        arr = currentTime + travelSec;
-        if (isLast) {
-          dep = 0;
-        } else if (isPass) {
-          dep = arr;
-        } else {
-          const defaultDwell = st.isMajor ? 60 : 40;
-          const dwell = dwellOverrides[st.id] !== undefined ? dwellOverrides[st.id] : defaultDwell;
-          dep = arr + dwell;
-        }
-        currentTime = dep || arr;
+        const previous = STATIONS[index - step];
+        const distance = Math.abs(station.distance - previous.distance);
+        const speed = type === 'rapid' ? 64 : 55;
+        let travel = Math.max(60, Math.round((distance / speed * 3600) / 30) * 30);
+        if (!stops[stops.length - 1].pass) travel += 10;
+        if (!pass) travel += 10;
+        const arrival = currentTime + travel;
+        const departure = last ? 0 : pass ? arrival : arrival + (station.isMajor ? 60 : 35);
+        stops.push(makeStop(station, arrival, departure, direction, pass, true));
+        currentTime = departure || arrival;
       }
-
-      const dwellVal = dep > 0 && arr > 0 ? dep - arr : 0;
-      const trackId = trackOverrides[st.id] || getDefaultTrackForStation(st, direction, dwellVal >= 150);
-
-      stops.push({
-        stationId: st.id,
-        arr: arr,
-        dep: dep,
-        trackId: trackId,
-        pass: isPass,
-        origPass: isPass,
-        cancelled: false
-      });
-
-      if (isLast) break;
+      if (last) break;
     }
-
     return stops;
   }
 
-  const START_TIME = 8 * 3600; // 08:00:00
+  const SOUTH_LOCAL_STATIONS = [
+    'yatsushiro', 'shin_yatsushiro', 'chitcho', 'arisa', 'ogawa',
+    'matsubase', 'uto', 'tomiai', 'kawashiri', 'nishi_kumamoto', 'kumamoto'
+  ];
 
-  function tAt(minOffset) {
-    return START_TIME + minOffset * 60;
+  // JR九州列車詳細ページから確認できた、八代→熊本の全停車駅時刻。
+  // 書式: 列車番号|発駅時刻,各駅の着-発（同時刻は着発同じ）,終着駅到着
+  const EXACT_SOUTH_LOCAL = [
+    '6320M|05:07,05:11,05:13-05:14,05:17-05:18,05:22,05:27-05:28,05:32-05:33,05:36,05:39-05:40,05:42,05:46',
+    '6322M|05:56,06:00,06:02-06:03,06:06-06:07,06:11,06:16-06:17,06:21-06:22,06:25,06:29,06:31-06:32,06:36',
+    '6324M|06:13,06:16-06:17,06:19,06:23,06:27-06:28,06:33,06:38,06:41-06:42,06:45,06:47-06:48,06:52',
+    '6326M|06:37,06:41,06:43-06:44,06:47-06:48,06:52,06:57-06:58,07:02-07:03,07:06-07:07,07:10,07:13,07:18',
+    '6328M|06:57,07:01,07:03-07:04,07:07-07:08,07:12,07:17-07:18,07:23,07:26-07:27,07:30-07:31,07:33-07:34,07:38',
+    '6332M|08:24,08:28,08:30-08:31,08:34-08:35,08:39,08:44-08:45,08:49-08:50,08:53,08:56-08:57,08:59,09:04',
+    '6334M|11:27,11:31,11:33-11:34,11:37-11:38,11:42,11:47-11:48,11:52-11:53,11:56,11:59-12:00,12:02,12:07',
+    '6336M|14:42,14:45-14:46,14:48,14:52,14:57,15:02-15:03,15:08,15:11-15:12,15:15,15:17-15:18,15:22',
+    '6340M|17:14,17:18-17:19,17:21,17:25,17:29-17:30,17:34-17:35,17:39-17:40,17:43,17:47,17:50,17:55',
+    '6342M|17:33,17:37,17:39-17:40,17:43-17:44,17:48,17:53-17:54,17:58-17:59,18:02-18:03,18:06,18:09,18:13',
+    '6344M|18:14,18:18,18:20-18:21,18:24-18:25,18:29,18:34-18:35,18:39-18:40,18:43,18:46-18:47,18:49,18:53',
+    '6346M|18:32,18:36,18:38-18:39,18:42-18:43,18:47,18:52,18:57,19:01,19:04-19:05,19:07-19:08,19:12',
+    '6348M|18:53,18:57,18:59-19:00,19:03-19:04,19:08,19:13-19:14,19:18-19:19,19:22,19:25-19:26,19:28,19:32',
+    '6350M|19:10,19:14,19:16-19:17,19:20-19:21,19:25,19:30-19:31,19:35-19:36,19:39,19:42-19:43,19:45,19:49',
+    '6352M|19:47,19:51,19:53-19:54,19:57-19:58,20:02,20:07-20:08,20:12-20:13,20:16,20:19-20:20,20:22,20:27',
+    '6354M|20:13,20:17-20:18,20:20,20:24,20:29,20:34-20:35,20:39-20:40,20:43-20:44,20:47,20:50,20:55',
+    '6356M|20:39,20:43,20:45-20:46,20:49-20:50,20:54,20:59,21:04,21:07-21:08,21:11,21:13-21:14,21:18'
+  ];
+
+  function buildExactSouthLocal(record) {
+    const split = record.split('|');
+    const trainNumber = split[0];
+    const timeRows = split[1].split(',');
+    const stops = [];
+    timeRows.forEach(function(value, index) {
+      const parts = value.split('-');
+      const station = STATIONS.find(function(s) { return s.id === SOUTH_LOCAL_STATIONS[index]; });
+      const arrival = index === 0 ? 0 : parseClock(parts[0]);
+      const departure = index === timeRows.length - 1 ? 0 : parseClock(parts.length > 1 ? parts[1] : parts[0]);
+      stops.push(makeStop(station, arrival, departure, 'up', false, false));
+    });
+    return { trainNumber: trainNumber, stops: stops };
   }
 
-  // ==========================================
-  // 難易度別パターンダイヤ定義
-  // 実在の東海道・伊東・伊豆急線を参考に、普通本数 > 快速本数
-  // 折り返しに余裕（10〜25分）を持たせて定義
-  // ==========================================
-  const DIFFICULTY_PATTERNS = {
-    // 1. 初級 (8本/時: 普通6本 + 特急2本)
-    easy: [
-      {
-        patternKey: 'E_D_LOC1',
-        baseId: 1520,
-        nameTpl: '普通{ID}',
-        type: 'local',
-        direction: 'down',
-        turnaround: { targetKey: 'E_U_LOC1', cycleOffset: 1 },
-        stops: buildCycleStops({
-          fromId: 'tokyo', toId: 'odawara', direction: 'down', type: 'local',
-          startDepSec: tAt(2),
-          trackOverrides: { tokyo: 'TY-1', odawara: 'OD-2' }
-        })
-      },
-      {
-        patternKey: 'E_D_LOC2',
-        baseId: 1540,
-        nameTpl: '普通{ID}',
-        type: 'local',
-        direction: 'down',
-        turnaround: { targetKey: 'E_U_LOC2', cycleOffset: 2 },
-        stops: buildCycleStops({
-          fromId: 'tokyo', toId: 'atami', direction: 'down', type: 'local',
-          startDepSec: tAt(32),
-          trackOverrides: { tokyo: 'TY-2', atami: 'AT-2' }
-        })
-      },
-      {
-        patternKey: 'E_D_EXP1',
-        baseId: 3020,
-        nameTpl: '踊り子{N}号',
-        type: 'express',
-        direction: 'down',
-        turnaround: { targetKey: 'E_U_EXP1', cycleOffset: 3 },
-        stops: buildCycleStops({
-          fromId: 'tokyo', toId: 'shimoda', direction: 'down', type: 'express',
-          startDepSec: tAt(45),
-          dwellOverrides: { ito: 120, izu_kogen: 120 },
-          trackOverrides: { tokyo: 'TY-3', atami: 'AT-2', shimoda: 'SM-1' }
-        })
-      },
-      {
-        patternKey: 'E_D_IZU1',
-        baseId: 5620,
-        nameTpl: '伊豆普通{ID}',
-        type: 'local',
-        direction: 'down',
-        turnaround: { targetKey: 'E_U_IZU1', cycleOffset: 2 },
-        stops: buildCycleStops({
-          fromId: 'atami', toId: 'shimoda', direction: 'down', type: 'local',
-          startDepSec: tAt(10),
-          dwellOverrides: { ito: 180, izu_kogen: 180 },
-          trackOverrides: { atami: 'AT-1', shimoda: 'SM-2' }
-        })
-      },
-      {
-        patternKey: 'E_U_LOC1',
-        baseId: 1521,
-        nameTpl: '普通{ID}',
-        type: 'local',
-        direction: 'up',
-        turnaround: { targetKey: 'E_D_LOC1', cycleOffset: 2 },
-        stops: buildCycleStops({
-          fromId: 'odawara', toId: 'tokyo', direction: 'up', type: 'local',
-          startDepSec: tAt(40),
-          trackOverrides: { odawara: 'OD-3', tokyo: 'TY-1' }
-        })
-      },
-      {
-        patternKey: 'E_U_LOC2',
-        baseId: 1541,
-        nameTpl: '普通{ID}',
-        type: 'local',
-        direction: 'up',
-        turnaround: { targetKey: 'E_D_LOC2', cycleOffset: 2 },
-        stops: buildCycleStops({
-          fromId: 'atami', toId: 'tokyo', direction: 'up', type: 'local',
-          startDepSec: tAt(25),
-          trackOverrides: { atami: 'AT-3', tokyo: 'TY-2' }
-        })
-      },
-      {
-        patternKey: 'E_U_EXP1',
-        baseId: 3021,
-        nameTpl: '踊り子{N}号',
-        type: 'express',
-        direction: 'up',
-        turnaround: { targetKey: 'E_D_EXP1', cycleOffset: 3 },
-        stops: buildCycleStops({
-          fromId: 'shimoda', toId: 'tokyo', direction: 'up', type: 'express',
-          startDepSec: tAt(25),
-          dwellOverrides: { izu_kogen: 120, ito: 120 },
-          trackOverrides: { shimoda: 'SM-1', atami: 'AT-3', tokyo: 'TY-3' }
-        })
-      },
-      {
-        patternKey: 'E_U_IZU1',
-        baseId: 5621,
-        nameTpl: '伊豆普通{ID}',
-        type: 'local',
-        direction: 'up',
-        turnaround: { targetKey: 'E_D_IZU1', cycleOffset: 2 },
-        stops: buildCycleStops({
-          fromId: 'shimoda', toId: 'atami', direction: 'up', type: 'local',
-          startDepSec: tAt(55),
-          dwellOverrides: { kawazu: 120, izu_kogen: 180, ito: 180, izu_taga: 180 },
-          trackOverrides: { shimoda: 'SM-3', atami: 'AT-4' }
-        })
-      }
-    ],
+  const EXACT_BY_DEPARTURE = {};
+  EXACT_SOUTH_LOCAL.forEach(function(record) {
+    const firstTime = record.split('|')[1].split(',')[0];
+    EXACT_BY_DEPARTURE[firstTime] = buildExactSouthLocal(record);
+  });
 
-    // 2. 中級 (12本/時: 普通8本 + 快速2本 + 特急2本)
-    normal: [
-      {
-        patternKey: 'N_D_LOC1',
-        baseId: 1520,
-        nameTpl: '普通{ID}',
-        type: 'local',
-        direction: 'down',
-        turnaround: { targetKey: 'N_U_LOC1', cycleOffset: 2 },
-        stops: buildCycleStops({
-          fromId: 'tokyo', toId: 'odawara', direction: 'down', type: 'local',
-          startDepSec: tAt(0),
-          dwellOverrides: { hiratsuka: 300 }, // 快速待避
-          trackOverrides: { tokyo: 'TY-1', hiratsuka: 'HT-1', odawara: 'OD-2' }
-        })
-      },
-      {
-        patternKey: 'N_D_RAP1',
-        baseId: 3520,
-        nameTpl: '快速アクティー{N}号',
-        type: 'rapid',
-        direction: 'down',
-        turnaround: { targetKey: 'N_U_RAP1', cycleOffset: 2 },
-        connections: [{ targetKey: 'N_D_IZU1', cycleOffset: 2, stationId: 'atami' }],
-        stops: buildCycleStops({
-          fromId: 'tokyo', toId: 'atami', direction: 'down', type: 'rapid',
-          startDepSec: tAt(10),
-          trackOverrides: { tokyo: 'TY-2', hiratsuka: 'HT-2', atami: 'AT-2' }
-        })
-      },
-      {
-        patternKey: 'N_D_LOC2',
-        baseId: 1540,
-        nameTpl: '普通{ID}',
-        type: 'local',
-        direction: 'down',
-        turnaround: { targetKey: 'N_U_LOC2', cycleOffset: 2 },
-        stops: buildCycleStops({
-          fromId: 'tokyo', toId: 'atami', direction: 'down', type: 'local',
-          startDepSec: tAt(20),
-          dwellOverrides: { ofuna: 240, kozu: 240 }, // 特急待避
-          trackOverrides: { tokyo: 'TY-1', ofuna: 'OF-2', kozu: 'KZ-1', atami: 'AT-2' }
-        })
-      },
-      {
-        patternKey: 'N_D_EXP1',
-        baseId: 3020,
-        nameTpl: '踊り子{N}号',
-        type: 'express',
-        direction: 'down',
-        turnaround: { targetKey: 'N_U_EXP1', cycleOffset: 3 },
-        stops: buildCycleStops({
-          fromId: 'tokyo', toId: 'shimoda', direction: 'down', type: 'express',
-          startDepSec: tAt(32),
-          dwellOverrides: { ito: 120, izu_kogen: 150 },
-          trackOverrides: { tokyo: 'TY-3', atami: 'AT-1', shimoda: 'SM-1' }
-        })
-      },
-      {
-        patternKey: 'N_D_LOC3',
-        baseId: 1560,
-        nameTpl: '普通{ID}',
-        type: 'local',
-        direction: 'down',
-        turnaround: { targetKey: 'N_U_LOC3', cycleOffset: 2 },
-        stops: buildCycleStops({
-          fromId: 'tokyo', toId: 'odawara', direction: 'down', type: 'local',
-          startDepSec: tAt(40),
-          trackOverrides: { tokyo: 'TY-2', odawara: 'OD-2' }
-        })
-      },
-      {
-        patternKey: 'N_D_IZU1',
-        baseId: 5620,
-        nameTpl: '伊豆普通{ID}',
-        type: 'local',
-        direction: 'down',
-        turnaround: { targetKey: 'N_U_IZU1', cycleOffset: 2 },
-        stops: buildCycleStops({
-          fromId: 'atami', toId: 'shimoda', direction: 'down', type: 'local',
-          startDepSec: tAt(2),
-          dwellOverrides: { ajiro: 180, ito: 240, izu_kogen: 240, kawazu: 150 },
-          trackOverrides: { atami: 'AT-1', ajiro: 'AJ-1', ito: 'IT-2', izu_kogen: 'IK-2', shimoda: 'SM-2' }
-        })
-      },
-      // 上り
-      {
-        patternKey: 'N_U_LOC1',
-        baseId: 1521,
-        nameTpl: '普通{ID}',
-        type: 'local',
-        direction: 'up',
-        turnaround: { targetKey: 'N_D_LOC1', cycleOffset: 2 },
-        stops: buildCycleStops({
-          fromId: 'odawara', toId: 'tokyo', direction: 'up', type: 'local',
-          startDepSec: tAt(5),
-          trackOverrides: { odawara: 'OD-4', tokyo: 'TY-1' }
-        })
-      },
-      {
-        patternKey: 'N_U_LOC2',
-        baseId: 1541,
-        nameTpl: '普通{ID}',
-        type: 'local',
-        direction: 'up',
-        turnaround: { targetKey: 'N_D_LOC2', cycleOffset: 2 },
-        stops: buildCycleStops({
-          fromId: 'atami', toId: 'tokyo', direction: 'up', type: 'local',
-          startDepSec: tAt(22),
-          dwellOverrides: { hiratsuka: 300 }, // 快速待避
-          trackOverrides: { atami: 'AT-3', hiratsuka: 'HT-4', tokyo: 'TY-2' }
-        })
-      },
-      {
-        patternKey: 'N_U_RAP1',
-        baseId: 3521,
-        nameTpl: '快速アクティー{N}号',
-        type: 'rapid',
-        direction: 'up',
-        turnaround: { targetKey: 'N_D_RAP1', cycleOffset: 2 },
-        stops: buildCycleStops({
-          fromId: 'atami', toId: 'tokyo', direction: 'up', type: 'rapid',
-          startDepSec: tAt(42),
-          trackOverrides: { atami: 'AT-3', hiratsuka: 'HT-3', tokyo: 'TY-3' }
-        })
-      },
-      {
-        patternKey: 'N_U_LOC3',
-        baseId: 1561,
-        nameTpl: '普通{ID}',
-        type: 'local',
-        direction: 'up',
-        turnaround: { targetKey: 'N_D_LOC3', cycleOffset: 2 },
-        stops: buildCycleStops({
-          fromId: 'odawara', toId: 'tokyo', direction: 'up', type: 'local',
-          startDepSec: tAt(45),
-          trackOverrides: { odawara: 'OD-4', tokyo: 'TY-1' }
-        })
-      },
-      {
-        patternKey: 'N_U_EXP1',
-        baseId: 3021,
-        nameTpl: '踊り子{N}号',
-        type: 'express',
-        direction: 'up',
-        turnaround: { targetKey: 'N_D_EXP1', cycleOffset: 3 },
-        stops: buildCycleStops({
-          fromId: 'shimoda', toId: 'tokyo', direction: 'up', type: 'express',
-          startDepSec: tAt(12),
-          dwellOverrides: { izu_kogen: 150, ito: 180 },
-          trackOverrides: { shimoda: 'SM-1', atami: 'AT-3', tokyo: 'TY-3' }
-        })
-      },
-      {
-        patternKey: 'N_U_IZU1',
-        baseId: 5621,
-        nameTpl: '伊豆普通{ID}',
-        type: 'local',
-        direction: 'up',
-        turnaround: { targetKey: 'N_D_IZU1', cycleOffset: 2 },
-        connections: [{ targetKey: 'N_U_RAP1', cycleOffset: 2, stationId: 'atami' }],
-        stops: buildCycleStops({
-          fromId: 'shimoda', toId: 'atami', direction: 'up', type: 'local',
-          startDepSec: tAt(42),
-          dwellOverrides: { izu_kogen: 180, ito: 240, ajiro: 180 },
-          trackOverrides: { shimoda: 'SM-3', atami: 'AT-4' }
-        })
-      }
-    ],
+  // 博多駅・鹿児島本線下り（普通・快速）。行先が鳥栖で分岐する列車は鳥栖までを収録。
+  const HAKATA_DEPARTURES = [
+    ['05:13','omuta','local'],['05:52','tosu','local'],['06:20','arao','rapid'],['06:35','tosu','local'],
+    ['06:56','omuta','local'],['07:05','arao','local'],['07:20','futsukaichi','local'],['07:25','minami_fukuoka','local'],
+    ['07:33','tosu','local'],['07:41','futsukaichi','local'],['07:46','minami_fukuoka','rapid'],['07:52','hainuzuka','rapid'],
+    ['07:59','kurume','local'],['08:03','minami_fukuoka','local'],['08:09','futsukaichi','local'],['08:19','minami_fukuoka','rapid'],
+    ['08:24','kurume','local'],['08:27','minami_fukuoka','local'],['08:34','minami_fukuoka','local'],['08:42','tosu','rapid'],
+    ['08:49','futsukaichi','local'],['08:57','tosu','local'],['09:03','minami_fukuoka','rapid'],['09:13','futsukaichi','local'],
+    ['09:24','tosu','rapid'],['09:28','minami_fukuoka','local'],['09:36','tosu','local'],['09:54','kurume','local'],
+    ['10:08','futsukaichi','local'],['10:18','minami_fukuoka','local'],['10:26','hainuzuka','rapid'],['10:36','araki','local'],
+    ['10:56','hainuzuka','rapid'],['11:06','futsukaichi','local'],['11:26','tosu','rapid'],['11:33','futsukaichi','local'],
+    ['11:47','kurume','local'],['12:02','hainuzuka','rapid'],['12:09','futsukaichi','local'],['12:26','tosu','rapid'],
+    ['12:43','futsukaichi','local'],['12:59','hainuzuka','rapid'],['13:01','kurume','local'],['13:13','futsukaichi','local'],
+    ['13:26','tosu','rapid'],['13:43','futsukaichi','local'],['13:59','hainuzuka','rapid'],['14:01','kurume','local'],
+    ['14:13','futsukaichi','local'],['14:26','tosu','rapid'],['14:41','futsukaichi','local'],['14:59','hainuzuka','rapid'],
+    ['15:01','kurume','local'],['15:13','futsukaichi','local'],['15:26','tosu','rapid'],['15:37','tosu','local'],
+    ['15:49','hainuzuka','rapid'],['15:58','tosu','local'],['16:02','futsukaichi','rapid'],['16:10','kurume','local'],
+    ['16:25','kurume','rapid'],['16:38','futsukaichi','local'],['16:45','tosu','rapid'],['16:55','tosu','local'],
+    ['17:04','hainuzuka','rapid'],['17:12','araki','local'],['17:20','hainuzuka','rapid'],['17:26','tosu','local'],
+    ['17:36','minami_fukuoka','local'],['17:39','futsukaichi','local'],['17:45','omuta','local'],['17:54','tosu','local'],
+    ['18:04','kurume','rapid'],['18:14','tosu','local'],['18:23','omuta','rapid'],['18:33','tosu','local'],
+    ['18:42','hainuzuka','rapid'],['18:54','araki','local'],['19:07','kurume','rapid'],['19:15','tosu','local'],
+    ['19:26','arao','rapid'],['19:29','tosu','local'],['19:42','kurume','rapid'],['19:54','kurume','local'],
+    ['20:06','arao','rapid'],['20:12','tosu','local'],['20:22','hainuzuka','rapid'],['20:35','futsukaichi','local'],
+    ['20:43','araki','rapid'],['20:47','tosu','local'],['21:05','tosu','local'],['21:14','araki','rapid'],
+    ['21:28','futsukaichi','local'],['21:44','hainuzuka','local'],['21:49','tosu','rapid'],['22:00','tosu','local'],
+    ['22:20','kurume','local'],['22:45','futsukaichi','local'],['22:54','arao','rapid'],['23:16','kurume','local'],
+    ['23:46','kurume','local'],['00:16','minami_fukuoka','local']
+  ];
 
-    // 3. 上級 (16本/時: 普通12本 + 快速2本 + 特急2本)
-    hard: [
-      {
-        patternKey: 'H_D_LOC1',
-        baseId: 1510,
-        nameTpl: '普通{ID}',
-        type: 'local',
-        direction: 'down',
-        turnaround: { targetKey: 'H_U_LOC1', cycleOffset: 2 },
-        stops: buildCycleStops({
-          fromId: 'tokyo', toId: 'atami', direction: 'down', type: 'local',
-          startDepSec: tAt(0),
-          dwellOverrides: { hiratsuka: 300 },
-          trackOverrides: { tokyo: 'TY-1', hiratsuka: 'HT-1', atami: 'AT-2' }
-        })
-      },
-      {
-        patternKey: 'H_D_RAP1',
-        baseId: 3520,
-        nameTpl: '快速アクティー{N}号',
-        type: 'rapid',
-        direction: 'down',
-        turnaround: { targetKey: 'H_U_RAP1', cycleOffset: 2 },
-        connections: [{ targetKey: 'H_D_IZU2', cycleOffset: 2, stationId: 'atami' }],
-        stops: buildCycleStops({
-          fromId: 'tokyo', toId: 'atami', direction: 'down', type: 'rapid',
-          startDepSec: tAt(10),
-          trackOverrides: { tokyo: 'TY-2', hiratsuka: 'HT-2', atami: 'AT-2' }
-        })
-      },
-      {
-        patternKey: 'H_D_LOC2',
-        baseId: 1530,
-        nameTpl: '普通{ID}',
-        type: 'local',
-        direction: 'down',
-        turnaround: { targetKey: 'H_U_LOC2', cycleOffset: 2 },
-        stops: buildCycleStops({
-          fromId: 'tokyo', toId: 'odawara', direction: 'down', type: 'local',
-          startDepSec: tAt(15),
-          dwellOverrides: { ofuna: 240 },
-          trackOverrides: { tokyo: 'TY-1', ofuna: 'OF-2', odawara: 'OD-2' }
-        })
-      },
-      {
-        patternKey: 'H_D_EXP1',
-        baseId: 3020,
-        nameTpl: '踊り子{N}号',
-        type: 'express',
-        direction: 'down',
-        turnaround: { targetKey: 'H_U_EXP1', cycleOffset: 3 },
-        stops: buildCycleStops({
-          fromId: 'tokyo', toId: 'shimoda', direction: 'down', type: 'express',
-          startDepSec: tAt(25),
-          dwellOverrides: { ito: 150, izu_kogen: 150 },
-          trackOverrides: { tokyo: 'TY-3', atami: 'AT-1', shimoda: 'SM-1' }
-        })
-      },
-      {
-        patternKey: 'H_D_LOC3',
-        baseId: 1550,
-        nameTpl: '普通{ID}',
-        type: 'local',
-        direction: 'down',
-        turnaround: { targetKey: 'H_U_LOC3', cycleOffset: 2 },
-        stops: buildCycleStops({
-          fromId: 'tokyo', toId: 'atami', direction: 'down', type: 'local',
-          startDepSec: tAt(32),
-          trackOverrides: { tokyo: 'TY-2', atami: 'AT-2' }
-        })
-      },
-      {
-        patternKey: 'H_D_LOC4',
-        baseId: 1570,
-        nameTpl: '普通{ID}',
-        type: 'local',
-        direction: 'down',
-        turnaround: { targetKey: 'H_U_LOC4', cycleOffset: 2 },
-        stops: buildCycleStops({
-          fromId: 'tokyo', toId: 'odawara', direction: 'down', type: 'local',
-          startDepSec: tAt(45),
-          trackOverrides: { tokyo: 'TY-1', odawara: 'OD-2' }
-        })
-      },
-      {
-        patternKey: 'H_D_IZU1',
-        baseId: 5610,
-        nameTpl: '伊豆普通{ID}',
-        type: 'local',
-        direction: 'down',
-        turnaround: { targetKey: 'H_U_IZU1', cycleOffset: 2 },
-        stops: buildCycleStops({
-          fromId: 'atami', toId: 'shimoda', direction: 'down', type: 'local',
-          startDepSec: tAt(5),
-          dwellOverrides: { ajiro: 180, ito: 240, izu_kogen: 240 },
-          trackOverrides: { atami: 'AT-1', shimoda: 'SM-2' }
-        })
-      },
-      {
-        patternKey: 'H_D_IZU2',
-        baseId: 5630,
-        nameTpl: '伊豆普通{ID}',
-        type: 'local',
-        direction: 'down',
-        turnaround: { targetKey: 'H_U_IZU2', cycleOffset: 2 },
-        stops: buildCycleStops({
-          fromId: 'atami', toId: 'shimoda', direction: 'down', type: 'local',
-          startDepSec: tAt(35),
-          dwellOverrides: { usami: 180, ito: 240, izu_atagawa: 180 },
-          trackOverrides: { atami: 'AT-4', shimoda: 'SM-3' }
-        })
-      },
-      // 上り
-      {
-        patternKey: 'H_U_LOC1',
-        baseId: 1511,
-        nameTpl: '普通{ID}',
-        type: 'local',
-        direction: 'up',
-        turnaround: { targetKey: 'H_D_LOC1', cycleOffset: 2 },
-        stops: buildCycleStops({
-          fromId: 'atami', toId: 'tokyo', direction: 'up', type: 'local',
-          startDepSec: tAt(5),
-          dwellOverrides: { hiratsuka: 300 },
-          trackOverrides: { atami: 'AT-3', hiratsuka: 'HT-4', tokyo: 'TY-1' }
-        })
-      },
-      {
-        patternKey: 'H_U_LOC2',
-        baseId: 1531,
-        nameTpl: '普通{ID}',
-        type: 'local',
-        direction: 'up',
-        turnaround: { targetKey: 'H_D_LOC2', cycleOffset: 2 },
-        stops: buildCycleStops({
-          fromId: 'odawara', toId: 'tokyo', direction: 'up', type: 'local',
-          startDepSec: tAt(18),
-          trackOverrides: { odawara: 'OD-4', tokyo: 'TY-2' }
-        })
-      },
-      {
-        patternKey: 'H_U_RAP1',
-        baseId: 3521,
-        nameTpl: '快速アクティー{N}号',
-        type: 'rapid',
-        direction: 'up',
-        turnaround: { targetKey: 'H_D_RAP1', cycleOffset: 2 },
-        stops: buildCycleStops({
-          fromId: 'atami', toId: 'tokyo', direction: 'up', type: 'rapid',
-          startDepSec: tAt(25),
-          trackOverrides: { atami: 'AT-3', hiratsuka: 'HT-3', tokyo: 'TY-3' }
-        })
-      },
-      {
-        patternKey: 'H_U_LOC3',
-        baseId: 1551,
-        nameTpl: '普通{ID}',
-        type: 'local',
-        direction: 'up',
-        turnaround: { targetKey: 'H_D_LOC3', cycleOffset: 2 },
-        stops: buildCycleStops({
-          fromId: 'atami', toId: 'tokyo', direction: 'up', type: 'local',
-          startDepSec: tAt(35),
-          trackOverrides: { atami: 'AT-3', tokyo: 'TY-1' }
-        })
-      },
-      {
-        patternKey: 'H_U_LOC4',
-        baseId: 1571,
-        nameTpl: '普通{ID}',
-        type: 'local',
-        direction: 'up',
-        turnaround: { targetKey: 'H_D_LOC4', cycleOffset: 2 },
-        stops: buildCycleStops({
-          fromId: 'odawara', toId: 'tokyo', direction: 'up', type: 'local',
-          startDepSec: tAt(50),
-          trackOverrides: { odawara: 'OD-4', tokyo: 'TY-2' }
-        })
-      },
-      {
-        patternKey: 'H_U_EXP1',
-        baseId: 3021,
-        nameTpl: '踊り子{N}号',
-        type: 'express',
-        direction: 'up',
-        turnaround: { targetKey: 'H_D_EXP1', cycleOffset: 3 },
-        stops: buildCycleStops({
-          fromId: 'shimoda', toId: 'tokyo', direction: 'up', type: 'express',
-          startDepSec: tAt(15),
-          dwellOverrides: { izu_kogen: 150, ito: 180 },
-          trackOverrides: { shimoda: 'SM-1', atami: 'AT-3', tokyo: 'TY-3' }
-        })
-      },
-      {
-        patternKey: 'H_U_IZU1',
-        baseId: 5611,
-        nameTpl: '伊豆普通{ID}',
-        type: 'local',
-        direction: 'up',
-        turnaround: { targetKey: 'H_D_IZU1', cycleOffset: 2 },
-        connections: [{ targetKey: 'H_U_RAP1', cycleOffset: 2, stationId: 'atami' }],
-        stops: buildCycleStops({
-          fromId: 'shimoda', toId: 'atami', direction: 'up', type: 'local',
-          startDepSec: tAt(12),
-          dwellOverrides: { izu_kogen: 180, ito: 240, ajiro: 180 },
-          trackOverrides: { shimoda: 'SM-2', atami: 'AT-1' }
-        })
-      },
-      {
-        patternKey: 'H_U_IZU2',
-        baseId: 5631,
-        nameTpl: '伊豆普通{ID}',
-        type: 'local',
-        direction: 'up',
-        turnaround: { targetKey: 'H_D_IZU2', cycleOffset: 2 },
-        stops: buildCycleStops({
-          fromId: 'shimoda', toId: 'atami', direction: 'up', type: 'local',
-          startDepSec: tAt(42),
-          dwellOverrides: { izu_atagawa: 180, ito: 240, usami: 180 },
-          trackOverrides: { shimoda: 'SM-3', atami: 'AT-4' }
-        })
-      }
-    ]
+  // 八代駅・鹿児島本線上り。肥薩おれんじ鉄道からの直通列車は八代〜新八代の区間のみ収録。
+  const YATSUSHIRO_DEPARTURES = [
+    ['05:07','kumamoto','local'],['05:56','kumamoto','local'],['06:13','kumamoto','local'],['06:37','kumamoto','local'],
+    ['06:44','tosu','local'],['06:57','kumamoto','local'],['07:12','nagasu','local'],['07:27','omuta','local'],
+    ['08:02','tosu','rapid'],['08:12','shin_yatsushiro','local'],['08:24','kumamoto','local'],['08:46','tamana','local'],
+    ['09:09','tosu','local'],['09:31','ginsui','local'],['09:39','shin_yatsushiro','local'],['09:58','ginsui','local'],
+    ['10:23','tamana','local'],['10:56','ginsui','local'],['11:27','kumamoto','local'],['12:04','ginsui','local'],
+    ['12:35','tamana','local'],['13:03','ginsui','local'],['13:28','tamana','local'],['13:58','tosu','local'],
+    ['14:42','kumamoto','local'],['15:11','kumamoto','local'],['15:37','ginsui','local'],['16:04','ueki','local'],
+    ['16:10','shin_yatsushiro','local'],['16:24','ginsui','local'],['16:48','ginsui','local'],['17:06','shin_yatsushiro','local'],
+    ['17:14','kumamoto','local'],['17:33','kumamoto','local'],['17:55','ginsui','local'],['18:14','kumamoto','local'],
+    ['18:32','kumamoto','local'],['18:53','kumamoto','local'],['19:02','shin_yatsushiro','local'],['19:10','kumamoto','local'],
+    ['19:26','ginsui','local'],['19:47','kumamoto','local'],['20:13','kumamoto','local'],['20:39','kumamoto','local'],
+    ['21:09','tosu','local'],['21:14','shin_yatsushiro','local'],['21:51','omuta','local'],['22:25','kumamoto','local'],
+    ['22:54','omuta','local']
+  ];
+
+  const DESTINATION_NAMES = {};
+  STATIONS.forEach(function(station) { DESTINATION_NAMES[station.id] = station.name; });
+
+  function makeDepartureTrain(originId, departure, index, direction) {
+    const time = departure[0];
+    const destinationId = departure[1];
+    const type = departure[2];
+    const exact = originId === 'yatsushiro' && destinationId === 'kumamoto'
+      ? EXACT_BY_DEPARTURE[time]
+      : null;
+    const id = exact ? exact.trainNumber : (originId === 'hakata' ? 'H-' : 'Y-') + time.replace(':','') + '-' + (index + 1);
+    const stops = exact
+      ? exact.stops
+      : buildEstimatedStops(originId, destinationId, direction, type, time);
+    const destinationName = DESTINATION_NAMES[destinationId] || destinationId;
+    const originName = DESTINATION_NAMES[originId] || originId;
+    const typeName = TRAIN_TYPES[type].name;
+    return {
+      id: id,
+      patternKey: id,
+      name: exact ? exact.trainNumber : typeName + ' ' + time + '発 ' + originName + '→' + destinationName,
+      type: type,
+      direction: direction,
+      stops: stops,
+      estimatedIntermediateTimes: !exact,
+      source: exact ? 'JR九州列車詳細時刻' : 'JR九州駅別発車時刻＋途中時刻補間'
+    };
+  }
+
+  const BASE_TRAINS = [];
+  HAKATA_DEPARTURES.forEach(function(departure, index) {
+    BASE_TRAINS.push(makeDepartureTrain('hakata', departure, index, 'down'));
+  });
+  YATSUSHIRO_DEPARTURES.forEach(function(departure, index) {
+    BASE_TRAINS.push(makeDepartureTrain('yatsushiro', departure, index, 'up'));
+  });
+
+  const DIFFICULTIES = {
+    easy: {
+      id: 'easy',
+      name: '初級',
+      badge: '🟢 初級',
+      desc: 'JR九州の平日ダイヤを使用します。'
+    },
+    normal: {
+      id: 'normal',
+      name: '中級',
+      badge: '🟡 中級',
+      desc: 'JR九州の平日ダイヤを使用します。'
+    },
+    hard: {
+      id: 'hard',
+      name: '上級',
+      badge: '🔴 上級',
+      desc: 'JR九州の平日ダイヤを使用します。'
+    }
   };
 
   TrainGame.CONFIG = {
     START_TIME: START_TIME,
-    CYCLE_DURATION: 3600,
+    CYCLE_DURATION: CYCLE_DURATION,
     currentDifficulty: 'normal',
-
-    DIFFICULTIES: {
-      easy: {
-        id: 'easy',
-        name: '初級',
-        badge: '🟢 初級 (ゆったり)',
-        desc: '毎時8本（普通6本・特急2本）。折り返しや単線交換に余裕があり、基本操作に最適です。'
-      },
-      normal: {
-        id: 'normal',
-        name: '中級',
-        badge: '🟡 中級 (標準)',
-        desc: '毎時12本（普通8本・快速2本・特急2本）。普通中心の実在に近いダイヤで待避と接続を捌きます。'
-      },
-      hard: {
-        id: 'hard',
-        name: '上級',
-        badge: '🔴 上級 (リアル過密)',
-        desc: '毎時16本（普通12本・快速2本・特急2本）。実ダイヤ級の超過密運行で待避・交換・折り返しが連鎖します。'
-      }
-    },
-
+    DIFFICULTIES: DIFFICULTIES,
     TRAIN_TYPES: TRAIN_TYPES,
     STATIONS: STATIONS,
-    DIFFICULTY_PATTERNS: DIFFICULTY_PATTERNS,
-
-    get BASE_CYCLE_TRAINS() {
-      const diff = this.currentDifficulty || 'normal';
-      return this.DIFFICULTY_PATTERNS[diff] || this.DIFFICULTY_PATTERNS.normal;
+    TRACK_SECTIONS: TRACK_SECTIONS,
+    DIFFICULTY_PATTERNS: {
+      easy: BASE_TRAINS,
+      normal: BASE_TRAINS,
+      hard: BASE_TRAINS
     },
-
-    setDifficulty(diff) {
-      if (this.DIFFICULTIES[diff]) {
+    get BASE_CYCLE_TRAINS() {
+      return BASE_TRAINS;
+    },
+    setDifficulty: function(diff) {
+      if (DIFFICULTIES[diff]) {
         this.currentDifficulty = diff;
         return true;
       }
       return false;
     },
-
-    makeTrainId(pattern, cycleIndex) {
-      const isDown = pattern.direction === 'down';
-      const num = isDown ? (cycleIndex * 2 + 1) : (cycleIndex * 2 + 2);
-      const trainIdNum = pattern.baseId + num * 2;
-      return `${trainIdNum}M`;
+    makeTrainId: function(pattern, cycleIndex) {
+      return pattern.id + '-D' + cycleIndex;
     },
-
-    generateCycleTrains(cycleIndex) {
-      const offset = cycleIndex * this.CYCLE_DURATION;
-      const baseTrains = this.BASE_CYCLE_TRAINS;
-
-      return baseTrains.map((bTrain) => {
-        const isDown = bTrain.direction === 'down';
-        const num = isDown ? (cycleIndex * 2 + 1) : (cycleIndex * 2 + 2);
-        const trainId = this.makeTrainId(bTrain, cycleIndex);
-
-        const name = bTrain.nameTpl
-          .replace('{N}', num)
-          .replace('{ID}', trainId);
-
-        const stops = bTrain.stops.map(s => ({
-          ...s,
-          arr: s.arr > 0 ? s.arr + offset : 0,
-          dep: s.dep > 0 ? s.dep + offset : 0,
-          origArr: s.arr > 0 ? s.arr + offset : 0,
-          origDep: s.dep > 0 ? s.dep + offset : 0,
-          pass: !!s.pass,
-          origPass: !!s.origPass,
-          cancelled: false
-        }));
-
-        // 折り返し先列車ID計算
-        let turnaroundTrainId = null;
-        if (bTrain.turnaround) {
-          const targetPattern = baseTrains.find(p => p.patternKey === bTrain.turnaround.targetKey);
-          if (targetPattern) {
-            turnaroundTrainId = this.makeTrainId(targetPattern, cycleIndex + bTrain.turnaround.cycleOffset);
-          }
-        }
-
-        // 接続先列車計算
-        const connections = (bTrain.connections || []).map(conn => {
-          const targetPattern = baseTrains.find(p => p.patternKey === conn.targetKey);
-          if (!targetPattern) return null;
-          return {
-            targetTrainId: this.makeTrainId(targetPattern, cycleIndex + conn.cycleOffset),
-            stationId: conn.stationId,
-            minConnectTime: 30
-          };
-        }).filter(Boolean);
-
+    generateCycleTrains: function(cycleIndex) {
+      const offset = cycleIndex * CYCLE_DURATION;
+      return BASE_TRAINS.map(function(baseTrain) {
+        const id = baseTrain.id + '-D' + cycleIndex;
+        const stops = baseTrain.stops.map(function(stop) {
+          return Object.assign({}, stop, {
+            arr: stop.arr > 0 ? stop.arr + offset : 0,
+            dep: stop.dep > 0 ? stop.dep + offset : 0,
+            origArr: stop.arr > 0 ? stop.arr + offset : 0,
+            origDep: stop.dep > 0 ? stop.dep + offset : 0,
+            pass: !!stop.pass,
+            origPass: !!stop.origPass,
+            cancelled: false
+          });
+        });
         return {
-          id: trainId,
-          patternKey: bTrain.patternKey,
-          name: name,
-          type: bTrain.type,
-          direction: bTrain.direction,
+          id: id,
+          patternKey: baseTrain.patternKey,
+          name: baseTrain.name,
+          type: baseTrain.type,
+          direction: baseTrain.direction,
           stops: stops,
           cycleIndex: cycleIndex,
-          turnaroundTrainId: turnaroundTrainId,
-          minTurnaroundTime: TRAIN_TYPES[bTrain.type].minTurnaroundTime,
-          connections: connections
+          turnaroundTrainId: null,
+          minTurnaroundTime: TRAIN_TYPES[baseTrain.type].minTurnaroundTime,
+          connections: [],
+          estimatedIntermediateTimes: !!baseTrain.estimatedIntermediateTimes,
+          source: baseTrain.source
         };
       });
     },
-
-    // 突発遅延トラブルイベント
     DELAY_EVENTS: [
       { type: 'crossing_alert', title: '踏切安全確認', minDelay: 120, maxDelay: 240 },
       { type: 'wind_slowdown', title: '強風に伴う徐行運転', minDelay: 90, maxDelay: 180 },
