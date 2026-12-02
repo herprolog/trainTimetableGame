@@ -26,7 +26,7 @@ const TrainGame = window.TrainGame;
     ['hakata', '博多', 0.0, 8, true],
     ['takeshita', '竹下', 2.7, 2, false],
     ['sasabaru', '笹原', 5.1, 2, false],
-    ['minami_fukuoka', '南福岡', 6.7, 3, true],
+    ['minami_fukuoka', '南福岡', 6.7, 5, true],
     ['kasuga', '春日', 7.9, 2, false],
     ['onojo', '大野城', 9.2, 2, false],
     ['mizuki', '水城', 10.6, 2, false],
@@ -82,7 +82,11 @@ const TrainGame = window.TrainGame;
       let direction = 'both';
       if (count === 2) direction = n === 1 ? 'down' : 'up';
       else if (count === 3) direction = n === 1 ? 'down' : n === 3 ? 'up' : 'both';
-      else if (count === 5) direction = n <= 2 ? 'down' : n >= 4 ? 'up' : 'both';
+      else if (count === 5) {
+        direction = stationId === 'minami_fukuoka'
+          ? (n <= 3 ? 'down' : 'up')
+          : n <= 2 ? 'down' : n >= 4 ? 'up' : 'both';
+      }
       else if (count >= 6) direction = n <= Math.floor(count / 2) ? 'down' : 'up';
       result.push({
         id: stationId.toUpperCase() + '-' + n,
