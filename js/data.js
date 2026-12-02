@@ -9,6 +9,7 @@ window.RAIL_DATA = {
     hakata: "https://www.jrkyushu-timetable.jp/cgi-bin/sp/sp-tt_dep.cgi/2828302l/",
     yatsushiro: "https://www.jrkyushu-timetable.jp/cgi-bin/sp/sp-tt_dep.cgi/2872700/"
   },
+  destinationNames: {omuta:'大牟田',tosu:'鳥栖',arao:'荒尾',futsukaichi:'二日市',minami_fukuoka:'南福岡',hainuzuka:'羽犬塚',kurume:'久留米',araki:'荒木',nagasu:'長洲',shin_yatsushiro:'新八代',tamana:'玉名',ginsui:'銀水',ueki:'植木',kumamoto:'熊本',higo_ozu:'肥後大津',haiki:'早岐',kohoku:'江北',hakata:'博多'},
   stationRows: [
     ['hakata', '博多', 0.0, 8, true],
     ['takeshita', '竹下', 2.7, 2, false],
@@ -63,7 +64,7 @@ window.RAIL_DATA = {
     ['yatsushiro', '八代', 154.1, 3, true]
   ],
   hakataDepartures: [
-    ['05:13','omuta','local'],['05:52','tosu','local'],['06:20','arao','rapid'],['06:35','tosu','local'],
+    ['05:13','omuta','local'],['05:52','tosu','local'],['06:20','arao','rapid'],['06:35','kohoku','local'],
     ['06:56','omuta','local'],['07:05','arao','local'],['07:20','futsukaichi','local'],['07:25','minami_fukuoka','local'],
     ['07:33','tosu','local'],['07:41','futsukaichi','local'],['07:46','minami_fukuoka','rapid'],['07:52','hainuzuka','rapid'],
     ['07:59','kurume','local'],['08:03','minami_fukuoka','local'],['08:09','futsukaichi','local'],['08:19','minami_fukuoka','rapid'],
@@ -80,18 +81,18 @@ window.RAIL_DATA = {
     ['15:49','hainuzuka','rapid'],['15:58','tosu','local'],['16:02','futsukaichi','rapid'],['16:10','kurume','local'],
     ['16:25','kurume','rapid'],['16:38','futsukaichi','local'],['16:45','tosu','rapid'],['16:55','tosu','local'],
     ['17:04','hainuzuka','rapid'],['17:12','araki','local'],['17:20','hainuzuka','rapid'],['17:26','tosu','local'],
-    ['17:36','minami_fukuoka','local'],['17:39','futsukaichi','local'],['17:45','omuta','local'],['17:54','tosu','local'],
+    ['17:36','minami_fukuoka','local'],['17:39','futsukaichi','local'],['17:45','omuta','local'],['17:54','haiki','local'],
     ['18:04','kurume','rapid'],['18:14','tosu','local'],['18:23','omuta','rapid'],['18:33','tosu','local'],
     ['18:42','hainuzuka','rapid'],['18:54','araki','local'],['19:07','kurume','rapid'],['19:15','tosu','local'],
     ['19:26','arao','rapid'],['19:29','tosu','local'],['19:42','kurume','rapid'],['19:54','kurume','local'],
     ['20:06','arao','rapid'],['20:12','tosu','local'],['20:22','hainuzuka','rapid'],['20:35','futsukaichi','local'],
-    ['20:43','araki','rapid'],['20:47','tosu','local'],['21:05','tosu','local'],['21:14','araki','rapid'],
-    ['21:28','futsukaichi','local'],['21:44','hainuzuka','local'],['21:49','tosu','rapid'],['22:00','tosu','local'],
+    ['20:43','araki','rapid'],['20:47','tosu','local'],['21:05','haiki','local'],['21:14','araki','rapid'],
+    ['21:28','futsukaichi','local'],['21:44','hainuzuka','local'],['21:49','tosu','rapid'],['22:00','kohoku','local'],
     ['22:20','kurume','local'],['22:45','futsukaichi','local'],['22:54','arao','rapid'],['23:16','kurume','local'],
     ['23:46','kurume','local'],['00:16','minami_fukuoka','local']
   ],
   yatsushiroDepartures: [
-    ['05:07','kumamoto','local'],['05:56','kumamoto','local'],['06:13','kumamoto','local'],['06:37','kumamoto','local'],
+    ['05:07','kumamoto','local'],['05:56','kumamoto','local'],['06:13','kumamoto','local'],['06:37','higo_ozu','local'],
     ['06:44','tosu','local'],['06:57','kumamoto','local'],['07:12','nagasu','local'],['07:27','omuta','local'],
     ['08:02','tosu','rapid'],['08:12','shin_yatsushiro','local'],['08:24','kumamoto','local'],['08:46','tamana','local'],
     ['09:09','tosu','local'],['09:31','ginsui','local'],['09:39','shin_yatsushiro','local'],['09:58','ginsui','local'],
@@ -102,7 +103,7 @@ window.RAIL_DATA = {
     ['17:14','kumamoto','local'],['17:33','kumamoto','local'],['17:55','ginsui','local'],['18:14','kumamoto','local'],
     ['18:32','kumamoto','local'],['18:53','kumamoto','local'],['19:02','shin_yatsushiro','local'],['19:10','kumamoto','local'],
     ['19:26','ginsui','local'],['19:47','kumamoto','local'],['20:13','kumamoto','local'],['20:39','kumamoto','local'],
-    ['21:09','tosu','local'],['21:14','shin_yatsushiro','local'],['21:51','omuta','local'],['22:25','kumamoto','local'],
+    ['21:09','hakata','local'],['21:14','shin_yatsushiro','local'],['21:51','omuta','local'],['22:25','kumamoto','local'],
     ['22:54','omuta','local']
   ]
 };
