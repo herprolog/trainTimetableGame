@@ -119,7 +119,7 @@ function setScale(next){
  const center=width/2, anchor=START+(center-LEFT-panX)/PX_HOUR;
  PX_HOUR=Math.max(175,Math.min(2800,next));
  panX=center-LEFT-(anchor-START)/3600*PX_HOUR;
- document.getElementById("scaleLabel").textContent=(PX_HOUR/700).toFixed(2).replace(/0+$/,"").replace(/\\.$/,"")+"倍";
+ document.getElementById("scaleLabel").textContent=(PX_HOUR/700).toFixed(2).replace(/0+$/,"").replace(/\.$/,"")+"倍";
  clamp();render();
 }
 document.getElementById("scaleDown").addEventListener("click",()=>setScale(PX_HOUR/1.4));
