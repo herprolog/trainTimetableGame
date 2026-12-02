@@ -138,6 +138,63 @@ window.RAIL_DATA = {
       number: "2131M", type: "local", name: "普通 2131M", source: "https://www.jrkyushu-timetable.jp/sp/2612/0020/00200501.html?t=2828302l&d=20261202",
       path: [["hakata","08:27"],["takeshita","08:31"],["sasabaru","08:34"],["minami_fukuoka","08:37"]]
     }
+,
+    {
+      number: "2135M", type: "local", name: "普通 2135M", source: "https://www.jrkyushu-timetable.jp/sp/2612/0020/00200901.html?t=2828302l&d=20261202",
+      path: [["hakata","09:13"],["takeshita","09:17"],["sasabaru","09:20"],["minami_fukuoka","09:25"],["kasuga","09:28"],["onojo","09:30"],["mizuki","09:32"],["tofuro_minami","09:35"],["futsukaichi","09:37"]]
+    },
+    {
+      number: "4121M", type: "rapid", name: "快速 4121M", source: "https://www.jrkyushu-timetable.jp/sp/2612/0024/00248901.html?t=2828302l&d=20261202",
+      path: [["hakata","09:24"],["minami_fukuoka","09:33"],["onojo","09:36"],["futsukaichi","09:41"],["haruda","09:50"],["keyakidai","09:53"],["kiyama","09:56"],["yayoigaoka","09:58"],["tashiro","10:01"],["tosu","10:03"]]
+    },
+    {
+      number: "137M", type: "local", name: "普通 137M", source: "https://www.jrkyushu-timetable.jp/sp/2612/0020/00201101.html?t=2828302l&d=20261202",
+      path: [["hakata","09:28"],["takeshita","09:32"],["sasabaru","09:35"],["minami_fukuoka","09:38"]]
+    },
+    {
+      number: "139M", type: "local", name: "普通 139M", source: "https://www.jrkyushu-timetable.jp/sp/2612/0025/00251901.html?t=2828302l&d=20261202",
+      path: [["hakata","09:36"],["takeshita","09:40"],["sasabaru","09:43"],["minami_fukuoka","09:49"],["kasuga","09:52"],["onojo","09:54"],["mizuki","09:57"],["tofuro_minami","09:59"],["futsukaichi","10:02"],["tenpaizan","10:04"],["haruda","10:08"],["keyakidai","10:11"],["kiyama","10:13"],["yayoigaoka","10:16"],["tashiro","10:18"],["tosu","10:20"]]
+    },
+    {
+      number: "2329M", type: "local", name: "普通 2329M", source: "https://www.jrkyushu-timetable.jp/sp/2612/0025/00252001.html?t=2828302l&d=20261202",
+      path: [["hakata","09:54"],["takeshita","09:58"],["sasabaru","10:01"],["minami_fukuoka","10:11"],["kasuga","10:14"],["onojo","10:16"],["mizuki","10:18"],["tofuro_minami","10:21"],["futsukaichi","10:26"],["tenpaizan","10:29"],["haruda","10:33"],["keyakidai","10:36"],["kiyama","10:38"],["yayoigaoka","10:41"],["tashiro","10:44"],["tosu","10:46"],["hizen_asahi","10:54"],["kurume","10:58"]]
+    },
+    {
+      number: "3121M", type: "rapid", name: "快速 3121M", source: "https://www.jrkyushu-timetable.jp/sp/2612/0026/00265301.html?t=2828302l&d=20261202",
+      path: [["hakata","10:08"],["takeshita","10:16"],["sasabaru","10:20"],["minami_fukuoka","10:23"],["kasuga","10:25"],["onojo","10:28"],["mizuki","10:30"],["tofuro_minami","10:33"],["futsukaichi","10:36"]]
+    },
+    {
+      number: "2137M", type: "local", name: "普通 2137M", source: "https://www.jrkyushu-timetable.jp/sp/2612/0026/00267901.html?t=2828302l&d=20261202",
+      path: [["hakata","10:18"],["takeshita","10:22"],["sasabaru","10:25"],["minami_fukuoka","10:28"]]
+    },
+    {
+      number: "4123M", type: "rapid", name: "快速 4123M", source: "https://www.jrkyushu-timetable.jp/sp/2612/0024/00249001.html?t=2828302l&d=20261202",
+      path: [["hakata","10:26"],["minami_fukuoka","10:38"],["onojo","10:43"],["futsukaichi","10:48"],["haruda","10:53"],["kiyama","10:57"],["tosu","11:03"],["kurume","11:11"],["araki","11:16"],["hainuzuka","11:22"]]
+    },
+    {
+      number: "2331M", type: "local", name: "普通 2331M", source: "https://www.jrkyushu-timetable.jp/sp/2612/0025/00252101.html?t=2828302l&d=20261202",
+      path: [["hakata","10:36"],["takeshita","10:40"],["sasabaru","10:44"],["minami_fukuoka","10:51"],["kasuga","10:53"],["onojo","10:56"],["mizuki","10:58"],["tofuro_minami","11:01"],["futsukaichi","11:07"],["tenpaizan","11:10"],["haruda","11:14"],["keyakidai","11:16"],["kiyama","11:19"],["yayoigaoka","11:21"],["tashiro","11:24"],["tosu","11:27"],["hizen_asahi","11:32"],["kurume","11:36"],["araki","11:40"]]
+    },
+    {
+      number: "4125M", type: "rapid", name: "快速 4125M", source: "https://www.jrkyushu-timetable.jp/sp/2612/0024/00249101.html?t=2828302l&d=20261202",
+      path: [["hakata","10:56"],["minami_fukuoka","11:04"],["onojo","11:07"],["futsukaichi","11:19"],["haruda","11:24"],["kiyama","11:28"],["tosu","11:34"],["kurume","11:41"],["araki","11:46"],["hainuzuka","11:52"]]
+    },
+    {
+      number: "2139M", type: "local", name: "普通 2139M", source: "https://www.jrkyushu-timetable.jp/sp/2612/0026/00268001.html?t=2828302l&d=20261202",
+      path: [["hakata","11:06"],["takeshita","11:10"],["sasabaru","11:13"],["minami_fukuoka","11:16"],["kasuga","11:18"],["onojo","11:21"],["mizuki","11:23"],["tofuro_minami","11:26"],["futsukaichi","11:28"]]
+    },
+    {
+      number: "4127M", type: "rapid", name: "快速 4127M", source: "https://www.jrkyushu-timetable.jp/sp/2612/0021/00214401.html?t=2828302l&d=20261202",
+      path: [["hakata","11:26"],["minami_fukuoka","11:35"],["onojo","11:38"],["futsukaichi","11:44"],["haruda","11:53"],["keyakidai","11:56"],["kiyama","11:59"],["yayoigaoka","12:01"],["tashiro","12:04"],["tosu","12:06"]]
+    },
+    {
+      number: "2141M", type: "local", name: "普通 2141M", source: "https://www.jrkyushu-timetable.jp/sp/2612/0026/00268101.html?t=2828302l&d=20261202",
+      path: [["hakata","11:33"],["takeshita","11:36"],["sasabaru","11:39"],["minami_fukuoka","11:49"],["kasuga","11:52"],["onojo","11:55"],["mizuki","11:57"],["tofuro_minami","12:00"],["futsukaichi","12:02"]]
+    },
+    {
+      number: "2333M", type: "local", name: "普通 2333M", source: "https://www.jrkyushu-timetable.jp/sp/2612/0025/00252201.html?t=2828302l&d=20261202",
+      path: [["hakata","11:47"],["takeshita","11:51"],["sasabaru","11:54"],["minami_fukuoka","12:00"],["kasuga","12:03"],["onojo","12:05"],["mizuki","12:08"],["tofuro_minami","12:10"],["futsukaichi","12:13"],["tenpaizan","12:15"],["haruda","12:22"],["keyakidai","12:25"],["kiyama","12:35"],["yayoigaoka","12:38"],["tashiro","12:41"],["tosu","12:43"],["hizen_asahi","12:48"],["kurume","12:51"]]
+    }
   ],
   kumamotoDownDepartures: [
     ["05:59", "yatsushiro", "local"],
