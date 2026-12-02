@@ -2,44 +2,37 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101827">
-  <title>鹿児島本線 博多〜八代 ダイヤグラム</title>
-  <meta name="description" content="JR九州 鹿児島本線 博多〜八代間の駅一覧と熊本駅発の平日ダイヤグラム。">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>鹿児島本線（博多〜八代） 運行ダイヤグラム</title>
+  <meta name="description" content="鹿児島本線 博多〜八代間の駅と熊本駅発着列車を表示するダイヤグラム">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <header class="site-header">
-    <div class="brand"><div class="brand-mark">🚆</div><div><p class="eyebrow">JR KYUSHU · KAGOSHIMA MAIN LINE</p><h1>鹿児島本線 <span>博多〜八代</span></h1></div></div>
-    <div class="header-meta"><span class="line-pill">全51駅・154.1 km</span><span>路線・初期ダイヤ</span></div>
+  <header class="header">
+    <div class="brand-section">
+      <span style="font-size:20px">🚆</span>
+      <span class="brand-title">鹿児島本線（博多〜八代） ダイヤグラム</span>
+    </div>
+    <div class="status-bar">
+      <div class="stat-item"><span class="stat-label">対象</span><span class="stat-value">平日ダイヤ</span></div>
+      <div class="stat-item"><span class="stat-label">基準日</span><span class="stat-value">2026年12月2日</span></div>
+      <div class="stat-item"><span class="stat-label">駅数</span><span class="stat-value">51駅</span></div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-primary direction-btn active" data-direction="down">下り（八代方面）</button>
+      <button class="btn btn-outline direction-btn" data-direction="up">上り（博多方面）</button>
+    </div>
   </header>
-  <main>
-    <section class="intro">
-      <div><p class="eyebrow">TRAIN DIAGRAM</p><h2>運行ダイヤグラム</h2><p>左に駅、横方向に時刻を配置したダイヤグラム形式で表示します。</p></div>
-      <div class="route-stats"><div><strong>51</strong><span>駅</span></div><div><strong>154.1</strong><span>km</span></div><div><strong>平日</strong><span>ダイヤ</span></div></div>
-    </section>
-    <section class="panel diagram-panel">
-      <div class="panel-heading"><div><p class="eyebrow">KAGOSHIMA MAIN LINE</p><h2>博多〜八代 ダイヤグラム</h2></div><span class="date-pill" id="timetableDate"></span></div>
-      <div class="diagram-toolbar">
-        <div class="direction-tabs" role="tablist" aria-label="運行方向">
-          <button class="tab active" data-direction="down" role="tab" aria-selected="true">熊本発・下り（八代方面）</button>
-          <button class="tab" data-direction="up" role="tab" aria-selected="false">熊本発・上り（博多方面）</button>
-        </div>
-        <div class="legend"><span><i class="legend-dot down"></i>下り</span><span><i class="legend-dot up"></i>上り</span><span class="legend-note">点にカーソルを合わせると列車情報を表示</span></div>
-      </div>
-      <p class="notice">駅名を左側に縦並びで配置しています。現時点で取得できているのは熊本駅の発車時刻のみのため、グラフ上には熊本駅の発車点を正確な時刻で表示し、未取得の途中駅時刻を推定した線は描いていません。</p>
-      <div class="diagram-scroll" id="diagramScroll"><div id="diagramCanvas" class="diagram-canvas" role="img" aria-label="博多から八代までの駅を縦軸、時刻を横軸としたダイヤグラム"></div></div>
-      <div class="diagram-foot"><span id="resultCount"></span><span>横スクロールで時間軸を移動できます</span></div>
-    </section>
-    <section class="panel timetable-panel">
-      <div class="panel-heading"><div><p class="eyebrow">DEPARTURE LIST</p><h2>熊本駅 発車時刻一覧</h2></div><span class="subtle">公式時刻表収録分</span></div>
-      <div class="table-tools"><label for="filterInput">行先・種別で絞り込み</label><input id="filterInput" type="search" placeholder="例：快速、鳥栖"></div>
-      <div class="table-scroll"><table><thead><tr><th>発車</th><th>種別</th><th>行先</th></tr></thead><tbody id="timetableRows"></tbody></table></div>
-      <div class="source-links"><strong>時刻表の出典</strong><a id="sourceLink" href="https://www.jrkyushu-timetable.jp/cgi-bin/sp/sp-tt_dep.cgi/2862603/" target="_blank" rel="noopener">JR九州公式時刻表を開く ↗</a></div>
-    </section>
-    <section class="data-note"><h2>データについて</h2><p>駅順・営業キロは博多〜八代の路線資料に基づきます。発車時刻はJR九州公式時刻表に掲載された熊本駅発の列車を収録しています。途中駅の着発時刻は未取得のため、ダイヤグラム上で推定のスジを描画していません。</p></section>
+  <main class="diagram-container">
+    <canvas id="diagramCanvas" aria-label="左側に駅名、横方向に時刻を表示する鹿児島本線のダイヤグラム"></canvas>
+    <div class="legend-pill">
+      <span class="legend-item"><i class="legend-swatch" style="background:#111827"></i>普通</span>
+      <span class="legend-item"><i class="legend-swatch" style="background:#1d4ed8"></i>快速</span>
+      <span class="legend-item"><i class="legend-swatch" style="background:#b91c1c"></i>特急</span>
+      <span class="legend-item" style="color:#64748b">破線：途中駅時刻の参考推定</span>
+    </div>
+    <div class="diagram-help">ホイール：駅方向にスクロール　／　Shift＋ホイール：時刻方向にスクロール　／　ドラッグ：画面移動</div>
   </main>
-  <footer>鹿児島本線 博多〜八代</footer>
   <script src="js/data.js"></script>
   <script src="js/app.js"></script>
 </body>
