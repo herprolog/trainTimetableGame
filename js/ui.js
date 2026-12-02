@@ -414,7 +414,7 @@ window.TrainGame = window.TrainGame || {};
       });
 
       // 単線・複線の解説テキスト
-      let desc = `■ キロ程: ${station.distance.toFixed(1)} km / 線路構造: ${station.trackType === 'single' ? '単線 (熱海以南)' : '複線 (東海道本線)'}\n`;
+      let desc = `■ キロ程: ${station.distance.toFixed(1)} km / 線路構造: 複線（鹿児島本線）\n`;
       if (station.trackType === 'single') {
         desc += station.canPass ? '【行き違い(交換)可能駅】上下列車がこの駅ですれ違い可能です。' : '【交換不能(棒線駅)】上下列車のすれ違いはできません。';
       } else {
@@ -440,7 +440,7 @@ window.TrainGame = window.TrainGame || {};
         tr.innerHTML = `
           <td><strong style="color: ${t.typeConfig.color}">${t.name}</strong></td>
           <td><span class="badge" style="background:${t.typeConfig.badgeBg}; color:${t.typeConfig.color}">${t.typeConfig.name}</span></td>
-          <td>${t.direction === 'down' ? '下り (下田行)' : '上り (東京行)'}</td>
+          <td>${t.direction === 'down' ? '下り (熊本方面)' : '上り (博多方面)'}</td>
           <td>${st.name} <span class="text-muted">(${plat ? plat.name : ''})</span></td>
           <td>${t.getStatusLabel()}</td>
           <td class="${t.delaySeconds > 60 ? 'text-warn' : 'text-good'}">${t.getDelayDisplay()}</td>
