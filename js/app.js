@@ -1,72 +1,93 @@
 (function(){
-  "use strict";
-  const data=window.RAIL_DATA;
-  const canvas=document.getElementById("diagramCanvas");
-  const body=document.getElementById("timetableRows");
-  const filter=document.getElementById("filterInput");
-  const date=document.getElementById("timetableDate");
-  const count=document.getElementById("resultCount");
-  const source=document.getElementById("sourceLink");
-  let direction="down";
-  date.textContent=data.timetableLabel;
-  const W=1600, LEFT=230, RIGHT=1560, TOP=42, ROW=27, BOTTOM=24;
-  const H=TOP+data.stationRows.length*ROW+BOTTOM;
-  const START=5*60, END=24*60;
-  const xAt=minutes=>LEFT+(minutes-START)/(END-START)*(RIGHT-LEFT);
-  const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  function renderDiagram(){
-    const list=direction==="down"?data.kumamotoDownDepartures:data.kumamotoUpDepartures;
-    const kumamotoIndex=data.stationRows.findIndex(s=>s[0]==="kumamoto");
-    const yAt=i=>TOP+i*ROW+ROW/2;
-    let svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img">';
-    svg+='<rect width="'+W+'" height="'+H+'" fill="#101827"/>';
-    for(let hour=5;hour<=24;hour++){
-      const x=xAt(hour*60);
-      svg+='<line x1="'+x+'" y1="28" x2="'+x+'" y2="'+(H-BOTTOM)+'" stroke="'+(hour%3===0?'#40516a':'#27364b')+'" stroke-width="'+(hour%3===0?1.4:1)+'"/>';
-      if(hour<24)svg+='<text x="'+x+'" y="20" fill="#a9bbd1" font-size="12" text-anchor="middle">'+String(hour).padStart(2,"0")+':00</text>';
-    }
-    svg+='<line x1="'+(LEFT-12)+'" y1="28" x2="'+(LEFT-12)+'" y2="'+(H-BOTTOM)+'" stroke="#53647b" stroke-width="2"/>';
-    data.stationRows.forEach((s,i)=>{
-      const y=yAt(i), isK=s[0]==="kumamoto", major=s[4];
-      svg+='<line x1="'+(LEFT-12)+'" y1="'+y+'" x2="'+RIGHT+'" y2="'+y+'" stroke="'+(isK?'#526b87':'#202d40')+'" stroke-width="'+(isK?1.7:1)+'"/>';
-      svg+='<circle cx="'+(LEFT-12)+'" cy="'+y+'" r="'+(major?4:2.5)+'" fill="'+(isK?'#fbbf24':'#7890aa')+'"/>';
-      svg+='<text x="'+(LEFT-26)+'" y="'+(y+4)+'" fill="'+(isK?'#fbbf24':major?'#e5edf7':'#a9b8ca')+'" font-size="'+(isK?14:12)+'" font-weight="'+(isK?800:major?650:400)+'" text-anchor="end">'+esc(s[1])+'</text>';
-      if(major)svg+='<text x="'+(LEFT-6)+'" y="'+(y-7)+'" fill="#637994" font-size="9">'+Number(s[2]).toFixed(1)+'km</text>';
-    });
-    const y=yAt(kumamotoIndex);
-    list.forEach((train,i)=>{
-      const [time,dest,type]=train;
-      const [hh,mm]=time.split(":").map(Number);
-      const x=xAt(hh*60+mm);
-      const color=direction==="down"?"#fb923c":"#38bdf8";
-      const destName=data.destinationNames[dest]||dest;
-      svg+='<g class="train-point"><title>'+esc(time+" · "+(type==="rapid"?"快速":type==="express"?"特急":"普通")+" · "+destName)+'</title><circle cx="'+x+'" cy="'+y+'" r="5.2" fill="'+color+'" stroke="#101827" stroke-width="1.5"/><circle cx="'+x+'" cy="'+y+'" r="9" fill="transparent" stroke="'+color+'" stroke-opacity=".0"/></g>';
-    });
-    svg+='<text x="'+(LEFT+8)+'" y="'+(y-12)+'" fill="#fbbf24" font-size="10" font-weight="700">熊本駅 発車点</text>';
-    svg+='</svg>';
-    canvas.innerHTML=svg;
-    count.textContent=list.length+"本の熊本駅発車時刻を表示";
-  }
-  function renderTable(){
-    const list=direction==="down"?data.kumamotoDownDepartures:data.kumamotoUpDepartures;
-    const q=filter.value.trim().toLowerCase();
-    const rows=list.filter(x=>(x.join(" ")).toLowerCase().includes(q));
-    body.innerHTML=rows.map(x=>{
-      const type=x[2]==="rapid"?"快速・区間快速":x[2]==="express"?"特急":"普通";
-      const cls=x[2]==="rapid"?"rapid":"";
-      const destination=data.destinationNames[x[1]]||x[1];
-      return '<tr><td>'+x[0]+'</td><td><span class="kind '+cls+'">'+type+'</span></td><td>'+destination+'</td></tr>';
-    }).join("")||'<tr><td colspan="3">該当する列車はありません</td></tr>';
-    source.href=direction==="down"?data.source.kumamotoDown:data.source.kumamotoUp;
-    source.textContent="熊本駅 "+(direction==="down"?"八代方面":"博多方面")+" のJR九州公式時刻表を開く ↗";
-  }
-  function render(){renderDiagram();renderTable();}
-  document.querySelectorAll(".tab").forEach(btn=>btn.addEventListener("click",()=>{
-    direction=btn.dataset.direction;
-    document.querySelectorAll(".tab").forEach(b=>{const active=b===btn;b.classList.toggle("active",active);b.setAttribute("aria-selected",String(active));});
-    filter.value="";
-    render();
-  }));
-  filter.addEventListener("input",renderTable);
-  render();
+"use strict";
+const D=window.RAIL_DATA, canvas=document.getElementById("diagramCanvas"), ctx=canvas.getContext("2d");
+const LEFT=120, TOP=40, BASE_H=2200, PX_HOUR=700, START=3*3600, END=27*3600;
+let direction="down", panX=-2*PX_HOUR, panY=0, dragging=false, dragX=0, dragY=0, startPanX=0, startPanY=0;
+let width=0,height=0,dpr=1;
+const stationIndex=new Map(D.stationRows.map((s,i)=>[s[0],i]));
+const stationById=new Map(D.stationRows.map(s=>[s[0],s]));
+const colors={local:"#111827",rapid:"#1d4ed8",express:"#b91c1c"};
+function timeSeconds(t){const p=t.split(":").map(Number);let s=p[0]*3600+p[1]*60; if(s<START)s+=24*3600;return s;}
+function fmt(sec){const m=Math.round(sec/60),h=Math.floor(m/60),mm=m%60;return String(h%24).padStart(2,"0")+":"+String(mm).padStart(2,"0");}
+function resize(){const r=canvas.getBoundingClientRect();width=r.width;height=r.height;dpr=window.devicePixelRatio||1;canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);render();}
+function xTime(t){return LEFT+panX+(t-START)/3600*PX_HOUR;}
+function yDist(km){return TOP+panY+(km/154.1)*BASE_H;}
+function clamp(){const minY=Math.min(0,height-BASE_H-60);panY=Math.max(minY,Math.min(30,panY));const minX=width-(END-START)/3600*PX_HOUR-LEFT;panX=Math.max(minX,Math.min(0,panX));}
+function trains(){
+ const rows=direction==="down"?D.kumamotoDownDepartures:D.kumamotoUpDepartures;
+ return rows.map((r,i)=>({time:timeSeconds(r[0]),dest:r[1],type:r[2],name:(r[3]||((r[2]==="rapid"?"快速":r[2]==="express"?"特急":"普通")+" "+(D.destinationNames[r[1]]||r[1]))),id:i}));
+}
+function makePath(train){
+ const origin=stationById.get("kumamoto"), dest=stationById.get(train.dest);
+ if(!origin||!dest)return [];
+ const oi=stationIndex.get("kumamoto"),di=stationIndex.get(train.dest);
+ const step=di>=oi?1:-1, speed=train.type==="express"?82:train.type==="rapid"?66:56;
+ const path=[{station:origin,time:train.time}]; let t=train.time;
+ for(let i=oi+step;step>0?i<=di:i>=di;i+=step){
+   const st=D.stationRows[i],prev=D.stationRows[i-step];
+   const km=Math.abs(st[2]-prev[2]);
+   const run=km/speed*3600;
+   t+=run;
+   path.push({station:st,time:t});
+   if(i!==di){t+=(st[4]?55:30);}
+ }
+ return path;
+}
+function render(){
+ if(!width||!height)return;
+ ctx.clearRect(0,0,width,height);ctx.fillStyle="#fff";ctx.fillRect(0,0,width,height);
+ // time grid
+ const tMin=Math.max(START,START+Math.floor((-LEFT-panX)/PX_HOUR*4)*900);
+ const tMax=Math.min(END,START+Math.ceil((width-LEFT-panX)/PX_HOUR*4)*900);
+ for(let t=tMin;t<=tMax;t+=900){
+  const x=xTime(t);if(x<LEFT||x>width)continue;
+  const major=t%3600===0,half=t%1800===0;
+  ctx.strokeStyle=major?"#cbd5e1":half?"#e2e8f0":"#f1f5f9";ctx.lineWidth=major?1.4:half?1:0.5;
+  ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,height-14);ctx.stroke();
+  if(half){ctx.fillStyle=major?"#334155":"#64748b";ctx.font=major?"bold 11px monospace":"10px monospace";ctx.textAlign="center";ctx.textBaseline="top";ctx.fillText(fmt(t),x,6);}
+ }
+ // station grid and track corridor
+ ctx.fillStyle="rgba(37,99,235,.018)";ctx.fillRect(LEFT,0,width-LEFT,height);
+ D.stationRows.forEach(s=>{
+  const y=yDist(s[2]);if(y<0||y>height-14)return;
+  ctx.strokeStyle=s[4]?"#cbd5e1":"#f1f5f9";ctx.lineWidth=s[4]?1:0.5;
+  ctx.beginPath();ctx.moveTo(LEFT,y);ctx.lineTo(width,y);ctx.stroke();
+ });
+ // train paths
+ trains().forEach(train=>{
+  const path=makePath(train);if(path.length<2)return;
+  const color=colors[train.type]||colors.local;
+  ctx.save();ctx.strokeStyle=color;ctx.lineWidth=1.8;ctx.globalAlpha=.86;
+  ctx.setLineDash([4,3]);ctx.beginPath();
+  path.forEach((p,i)=>{const x=xTime(p.time),y=yDist(p.station[2]);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
+  ctx.stroke();ctx.setLineDash([]);
+  path.forEach((p,i)=>{
+   const x=xTime(p.time),y=yDist(p.station[2]);
+   if(x>=LEFT-3&&x<=width+3&&y>=0&&y<=height){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,2.6,0,Math.PI*2);ctx.fill();}
+  });
+  ctx.restore();
+ });
+ // left fixed station-name column, rendered last to cover scrolling grid
+ ctx.fillStyle="#f8fafc";ctx.fillRect(0,0,LEFT,height);
+ ctx.strokeStyle="#cbd5e1";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(LEFT,0);ctx.lineTo(LEFT,height);ctx.stroke();
+ ctx.fillStyle="#0284c7";const topY=yDist(0),bottomY=yDist(154.1);ctx.fillRect(112,Math.max(0,topY),6,Math.max(0,Math.min(height,bottomY)-Math.max(0,topY)));
+ ctx.font="9px sans-serif";ctx.textAlign="left";ctx.fillStyle="#0369a1";ctx.fillText("║ 複線区間",6,22);
+ D.stationRows.forEach(s=>{
+  const y=yDist(s[2]);if(y<10||y>height-20)return;
+  if(s[4]){ctx.fillStyle="#f1f5f9";ctx.fillRect(14,y-9,94,18);ctx.strokeStyle="#cbd5e1";ctx.lineWidth=1;ctx.strokeRect(14,y-9,94,18);}
+  ctx.fillStyle=s[4]?"#0f172a":"#64748b";ctx.font=s[4]?"bold 11px sans-serif":"10px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(s[1],60,y);
+ });
+ // Scrollbars
+ const trackH=height-24,thumbH=Math.max(30,height/BASE_H*trackH),scrollY=BASE_H-height;
+ if(scrollY>0){const ty=10+(-panY/scrollY)*(trackH-thumbH);ctx.fillStyle="rgba(15,23,42,.16)";ctx.fillRect(width-10,10,6,trackH);ctx.fillStyle="rgba(100,116,139,.55)";ctx.fillRect(width-10,ty,6,thumbH);}
+}
+function setDirection(next){direction=next;document.querySelectorAll(".direction-btn").forEach(b=>{const active=b.dataset.direction===next;b.classList.toggle("active",active);b.classList.toggle("btn-primary",active);b.classList.toggle("btn-outline",!active);});render();}
+document.querySelectorAll(".direction-btn").forEach(b=>b.addEventListener("click",()=>setDirection(b.dataset.direction)));
+canvas.addEventListener("wheel",e=>{e.preventDefault();if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))panX-=e.deltaY||e.deltaX;else panY-=e.deltaY;clamp();render();},{passive:false});
+canvas.addEventListener("pointerdown",e=>{dragging=true;dragX=e.clientX;dragY=e.clientY;startPanX=panX;startPanY=panY;canvas.setPointerCapture(e.pointerId);canvas.style.cursor="grabbing";});
+canvas.addEventListener("pointermove",e=>{if(!dragging)return;panX=startPanX+(e.clientX-dragX);panY=startPanY+(e.clientY-dragY);clamp();render();});
+canvas.addEventListener("pointerup",()=>{dragging=false;canvas.style.cursor="grab";});
+canvas.addEventListener("pointercancel",()=>{dragging=false;canvas.style.cursor="grab";});
+window.addEventListener("resize",resize);
+resize();
 })();
