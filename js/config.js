@@ -156,6 +156,10 @@ const TrainGame = window.TrainGame;
     'ginsui', 'yoshino', 'wataze', 'minami_setaka',
     'nishimuta', 'hizen_asahi'
   ]);
+  const RAPID_PASS_UP_NORTH = new Set([
+    'nishimuta', 'hizen_asahi', 'tashiro', 'yayoigaoka',
+    'keyakidai', 'tenpaizan', 'tofuro_minami', 'mizuki', 'kasuga'
+  ]);
 
   function parseClock(value) {
     const parts = value.split(':');
@@ -201,7 +205,9 @@ const TrainGame = window.TrainGame;
     const step = startIndex <= endIndex ? 1 : -1;
     let passSet = new Set();
     if (type === 'rapid') {
-      passSet = direction === 'down' ? RAPID_PASS_DOWN : RAPID_PASS_UP;
+      if (direction === 'down') passSet = RAPID_PASS_DOWN;
+      else if (fromId === 'kumamoto') passSet = RAPID_PASS_UP_NORTH;
+      else passSet = RAPID_PASS_UP;
     } else if (type === 'express' && direction === 'down') {
       // 特急は鳥栖・久留米などの主要駅のみ停車する想定。
       const endIndexForExpress = STATIONS.findIndex(function(s) { return s.id === toId; });
