@@ -721,3 +721,24 @@ body {
 .legend-pill{left:14px;bottom:14px}
 #diagramCanvas{cursor:grab}
 @media(max-width:900px){.header{height:auto;min-height:54px;flex-wrap:wrap;padding:8px 10px}.status-bar{display:none}.header-actions{gap:4px}.brand-title{font-size:12px}.legend-pill{left:8px;bottom:8px;gap:7px;padding:5px 7px;font-size:9px}.diagram-help{display:none}}
+
+
+/* 駅情報・時間縮尺コントロール */
+.time-scale-controls{display:flex;align-items:center;gap:5px;padding:3px 6px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;white-space:nowrap}
+.time-scale-controls>span{font-size:10px;color:#64748b;font-weight:700}
+.time-scale-controls strong{min-width:38px;text-align:center;font:700 11px var(--font-mono);color:#0f172a}
+.time-scale-controls .btn{padding:4px 8px;font-size:11px}
+.station-modal-backdrop{position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.35);display:flex;align-items:center;justify-content:center;padding:16px}
+.station-modal-backdrop.hidden{display:none}
+.station-modal-window{width:min(360px,94vw);background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 12px 32px rgba(15,23,42,.2);overflow:hidden}
+.station-modal-header{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;background:#f8fafc;border-bottom:1px solid #e2e8f0}
+.station-modal-header h2{font-size:16px;color:#0f172a}
+.station-modal-close{border:0;background:transparent;font-size:25px;line-height:1;color:#64748b;cursor:pointer}
+.station-modal-body{padding:15px 16px}
+.station-detail-list{display:grid;gap:0}
+.station-detail-list>div{display:flex;justify-content:space-between;gap:16px;padding:10px 2px;border-bottom:1px solid #e2e8f0}
+.station-detail-list dt{font-size:12px;color:#64748b}
+.station-detail-list dd{font-size:13px;font-weight:700;color:#0f172a;text-align:right}
+.station-detail-note{margin-top:12px;color:#64748b;font-size:10px;line-height:1.6}
+#diagramCanvas{cursor:grab}
+@media(max-width:900px){.time-scale-controls{order:3}.header-actions{flex-wrap:wrap}}
