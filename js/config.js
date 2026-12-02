@@ -279,11 +279,185 @@ const TrainGame = window.TrainGame;
     return { trainNumber: trainNumber, stops: stops };
   }
 
-  const EXACT_BY_DEPARTURE = {};
+  const EXACT_BY_ORIGIN_TIME = {};
   EXACT_SOUTH_LOCAL.forEach(function(record) {
     const firstTime = record.split('|')[1].split(',')[0];
-    EXACT_BY_DEPARTURE[firstTime] = buildExactSouthLocal(record);
+    EXACT_BY_ORIGIN_TIME['yatsushiro|' + firstTime] = buildExactSouthLocal(record);
   });
+
+  // 列車詳細時刻を取得できた快速・区間快速の全停車駅。
+  // 通過駅は前後の実停車時刻・営業キロから通過時刻を補間し、通過扱いにする。
+  function buildExactRoute(fromId, toId, direction, rows) {
+    const startIndex = STATIONS.findIndex(function(s) { return s.id === fromId; });
+    const endIndex = STATIONS.findIndex(function(s) { return s.id === toId; });
+    const step = startIndex <= endIndex ? 1 : -1;
+    const route = [];
+    for (let i = startIndex; ; i += step) {
+      route.push(STATIONS[i]);
+      if (i === endIndex) break;
+    }
+    const rowMap = {};
+    rows.forEach(function(row) { rowMap[row[0]] = row; });
+    const exactIndex = [];
+    route.forEach(function(station, index) {
+      const row = rowMap[station.id];
+      if (row && (row[1] || row[2])) exactIndex.push(index);
+    });
+
+    return route.map(function(station, index) {
+      const row = rowMap[station.id];
+      const first = index === 0;
+      const last = index === route.length - 1;
+      if (first) {
+        return makeStop(station, 0, parseClock(row[2]), direction, false, false);
+      }
+      if (last) {
+        return makeStop(station, parseClock(row[1]), 0, direction, false, false);
+      }
+      if (row && row[1]) {
+        return makeStop(
+          station,
+          parseClock(row[1]),
+          parseClock(row[2] || row[1]),
+          direction,
+          false,
+          false
+        );
+      }
+
+      let previousIndex = exactIndex.filter(function(i) { return i < index; }).pop();
+      let nextIndex = exactIndex.find(function(i) { return i > index; });
+      const previousStation = route[previousIndex];
+      const nextStation = route[nextIndex];
+      const previousRow = rowMap[previousStation.id];
+      const nextRow = rowMap[nextStation.id];
+      const previousTime = parseClock(previousRow[2] || previousRow[1]);
+      const nextTime = parseClock(nextRow[1] || nextRow[2]);
+      const ratio = Math.abs(station.distance - previousStation.distance) /
+        Math.abs(nextStation.distance - previousStation.distance);
+      const passTime = previousTime + (nextTime - previousTime) * ratio;
+      return makeStop(station, passTime, passTime, direction, true, true);
+    });
+  }
+
+  EXACT_BY_ORIGIN_TIME['hakata|06:20'] = {
+    trainNumber: '1321M',
+    stops: buildExactRoute('hakata', 'arao', 'down', [
+      ['hakata', null, '06:20'],
+      ['takeshita', '06:24', '06:25'],
+      ['sasabaru', '06:28', '06:28'],
+      ['minami_fukuoka', '06:30', '06:31'],
+      ['kasuga', null, null, true],
+      ['onojo', '06:34', '06:35'],
+      ['mizuki', null, null, true],
+      ['tofuro_minami', null, null, true],
+      ['futsukaichi', '06:39', '06:40'],
+      ['tenpaizan', null, null, true],
+      ['haruda', '06:45', '06:49'],
+      ['keyakidai', null, null, true],
+      ['kiyama', '06:53', '06:53'],
+      ['yayoigaoka', null, null, true],
+      ['tashiro', null, null, true],
+      ['tosu', '06:58', '07:02'],
+      ['hizen_asahi', null, null, true],
+      ['kurume', '07:08', '07:09'],
+      ['araki', '07:13', '07:13'],
+      ['nishimuta', null, null, true],
+      ['hainuzuka', '07:19', '07:20'],
+      ['chikugo_funagoya', '07:23', '07:24'],
+      ['setaka', '07:27', '07:27'],
+      ['minami_setaka', null, null, true],
+      ['wataze', null, null, true],
+      ['yoshino', null, null, true],
+      ['ginsui', null, null, true],
+      ['omuta', '07:38', '07:39'],
+      ['arao', '07:43', null]
+    ])
+  };
+
+  EXACT_BY_ORIGIN_TIME['yatsushiro|08:02'] = {
+    trainNumber: '4320M',
+    stops: buildExactRoute('yatsushiro', 'tosu', 'up', [
+      ['yatsushiro', null, '08:02'],
+      ['shin_yatsushiro', '08:05', '08:06'],
+      ['chitcho', '08:08', '08:08'],
+      ['arisa', '08:12', '08:12'],
+      ['ogawa', '08:17', '08:17'],
+      ['matsubase', '08:22', '08:22'],
+      ['uto', '08:27', '08:27'],
+      ['tomiai', '08:31', '08:31'],
+      ['kawashiri', '08:34', '08:35'],
+      ['nishi_kumamoto', '08:37', '08:38'],
+      ['kumamoto', '08:42', '08:45'],
+      ['kami_kumamoto', '08:49', '08:49'],
+      ['sojo_daigakumae', '08:51', '08:52'],
+      ['nishisato', '08:55', '08:55'],
+      ['ueki', '08:59', '08:59'],
+      ['tabaruzaka', '09:03', '09:04'],
+      ['konoha', '09:07', '09:08'],
+      ['higo_ikura', '09:11', '09:12'],
+      ['tamana', '09:15', '09:15'],
+      ['ohnoshita', '09:19', '09:19'],
+      ['nagasu', '09:23', '09:24'],
+      ['minami_arao', '09:27', '09:28'],
+      ['arao', '09:31', '09:32'],
+      ['omuta', '09:36', '09:37'],
+      ['ginsui', null, null, true],
+      ['yoshino', null, null, true],
+      ['wataze', null, null, true],
+      ['minami_setaka', null, null, true],
+      ['setaka', '09:47', '09:48'],
+      ['chikugo_funagoya', '09:50', '09:51'],
+      ['hainuzuka', '09:54', '09:55'],
+      ['nishimuta', null, null, true],
+      ['araki', '10:00', '10:01'],
+      ['kurume', '10:05', '10:06'],
+      ['hizen_asahi', null, null, true],
+      ['tosu', '10:12', null]
+    ])
+  };
+
+  EXACT_BY_ORIGIN_TIME['yatsushiro|21:09'] = {
+    trainNumber: '5364M',
+    stops: buildExactRoute('yatsushiro', 'tosu', 'up', [
+      ['yatsushiro', null, '21:09'],
+      ['shin_yatsushiro', '21:13', '21:13'],
+      ['chitcho', '21:15', '21:16'],
+      ['arisa', '21:19', '21:20'],
+      ['ogawa', '21:24', '21:24'],
+      ['matsubase', '21:29', '21:29'],
+      ['uto', '21:34', '21:34'],
+      ['tomiai', '21:37', '21:38'],
+      ['kawashiri', '21:41', '21:41'],
+      ['nishi_kumamoto', '21:43', '21:44'],
+      ['kumamoto', '21:49', '21:51'],
+      ['kami_kumamoto', '21:55', '21:55'],
+      ['sojo_daigakumae', '21:57', '21:58'],
+      ['nishisato', '22:01', '22:01'],
+      ['ueki', '22:05', '22:05'],
+      ['tabaruzaka', '22:09', '22:10'],
+      ['konoha', '22:13', '22:14'],
+      ['higo_ikura', '22:17', '22:18'],
+      ['tamana', '22:21', '22:21'],
+      ['ohnoshita', '22:25', '22:25'],
+      ['nagasu', '22:29', '22:30'],
+      ['minami_arao', '22:33', '22:34'],
+      ['arao', '22:37', '22:37'],
+      ['omuta', '22:42', '22:42'],
+      ['ginsui', '22:46', '22:46'],
+      ['yoshino', '22:49', '22:49'],
+      ['wataze', '22:52', '22:53'],
+      ['minami_setaka', '22:56', '22:56'],
+      ['setaka', '22:59', '23:00'],
+      ['chikugo_funagoya', '23:02', '23:03'],
+      ['hainuzuka', '23:06', '23:07'],
+      ['nishimuta', '23:11', '23:11'],
+      ['araki', '23:14', '23:15'],
+      ['kurume', '23:19', '23:20'],
+      ['hizen_asahi', '23:23', '23:24'],
+      ['tosu', '23:31', null]
+    ])
+  };
 
   // 博多駅・鹿児島本線下り（普通・快速）。行先が鳥栖で分岐する列車は鳥栖までを収録。
   const HAKATA_DEPARTURES = [
@@ -372,9 +546,7 @@ const TrainGame = window.TrainGame;
     const time = departure[0];
     const destinationId = departure[1];
     const type = departure[2];
-    const exact = originId === 'yatsushiro' && destinationId === 'kumamoto'
-      ? EXACT_BY_DEPARTURE[time]
-      : null;
+    const exact = EXACT_BY_ORIGIN_TIME[originId + '|' + time] || null;
     const id = exact ? exact.trainNumber : (originId === 'hakata' ? 'H-' : 'Y-') + time.replace(':','') + '-' + (index + 1);
     const stops = exact
       ? exact.stops
