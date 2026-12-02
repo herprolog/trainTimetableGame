@@ -19,7 +19,8 @@
       <div class="stat-item"><span class="stat-label">駅数</span><span class="stat-value">51駅</span></div>
     </div>
     <div class="header-actions">
-      <div class="time-scale-controls" aria-label="時間の縮尺"><span>時間縮尺</span><button class="btn btn-outline" id="scaleDown" type="button" aria-label="縮小">−</button><strong id="scaleLabel">1.0倍</strong><button class="btn btn-outline" id="scaleUp" type="button" aria-label="拡大">＋</button><button class="btn btn-outline" id="scaleReset" type="button">標準</button></div>
+      <div class="time-scale-controls" aria-label="時間の縮尺"><span>時間縮尺</span><button class="btn btn-outline" id="scaleDown" type="button" aria-label="時間縮尺を縮小">−</button><strong id="scaleLabel">1.0倍</strong><button class="btn btn-outline" id="scaleUp" type="button" aria-label="時間縮尺を拡大">＋</button><button class="btn btn-outline" id="scaleReset" type="button">標準</button></div>
+      <div class="time-scale-controls" aria-label="駅間距離の縮尺"><span>駅間隔</span><button class="btn btn-outline" id="distanceScaleDown" type="button" aria-label="駅間隔を縮小">−</button><strong id="distanceScaleLabel">1.0倍</strong><button class="btn btn-outline" id="distanceScaleUp" type="button" aria-label="駅間隔を拡大">＋</button><button class="btn btn-outline" id="distanceScaleReset" type="button">標準</button></div>
       <button class="btn btn-primary direction-btn active" data-direction="down">下り（八代方面）</button>
       <button class="btn btn-outline direction-btn" data-direction="up">上り（博多方面）</button>
     </div>
@@ -32,10 +33,10 @@
       <span class="legend-item"><i class="legend-swatch" style="background:#b91c1c"></i>特急</span>
       <span class="legend-item" style="color:#64748b">破線：途中駅時刻の参考推定</span>
     </div>
-    <div class="diagram-help">ホイール：駅方向にスクロール　／　Shift＋ホイール：時刻方向にスクロール　／　ドラッグ：画面移動</div>
+    <div class="diagram-help">ホイール：駅方向にスクロール　／　Shift＋ホイール：時刻方向にスクロール　／　ドラッグ：画面移動　／　テンキー 4・6：時間縮尺　2・8：駅間隔　5：標準</div>
   </main>
   <div id="stationHint" class="station-hint" role="status" aria-live="polite"></div>
   <script src="js/data.js"></script>
-  <script src="js/app.js?v=96fafc2"></script>
+  <script src="js/app.js?v=keyzoom1"></script>
 </body>
 </html>
