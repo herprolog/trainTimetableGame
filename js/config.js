@@ -978,6 +978,11 @@ const TrainGame = window.TrainGame;
   const ROUTE_STATIONS = STATIONS.slice(0, KUMAMOTO_INDEX + 1);
   const ROUTE_LENGTH_KM = ROUTE_STATIONS[ROUTE_STATIONS.length - 1].distance;
   const ROUTE_BASE_TRAINS = BASE_TRAINS.map(function(baseTrain) {
+    const originalOriginIndex = STATIONS.findIndex(function(station) {
+      return station.id === baseTrain.stops[0].stationId;
+    });
+    // 熊本より南を始発とする列車は、熊本以北だけを切り出して運転させない。
+    if (originalOriginIndex > KUMAMOTO_INDEX) return null;
     const routeStops = baseTrain.stops.filter(function(stop) {
       return STATIONS.findIndex(function(station) { return station.id === stop.stationId; }) <= KUMAMOTO_INDEX;
     });
