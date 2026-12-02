@@ -3,7 +3,7 @@
 const D=window.RAIL_DATA, canvas=document.getElementById("diagramCanvas"), ctx=canvas.getContext("2d");
 const LEFT=120, TOP=40, BASE_H=2200, MAX_KM=22.6, START=3*3600, END=27*3600;
 let PX_HOUR=0, DEFAULT_PX_HOUR=0, DIST_SCALE=1, DEFAULT_DIST_SCALE=1, initialized=false;
-let direction="down", panX=-2*PX_HOUR, panY=0, dragging=false, dragX=0, dragY=0, startPanX=0, startPanY=0;
+let panX=-2*PX_HOUR, panY=0, dragging=false, dragX=0, dragY=0, startPanX=0, startPanY=0;
 let width=0,height=0,dpr=1, pointerMoved=false, suppressClick=false, hintTimer=null;
 const stationIndex=new Map(D.stationRows.map((s,i)=>[s[0],i]));
 const stationById=new Map(D.stationRows.map(s=>[s[0],s]));
@@ -31,17 +31,10 @@ function clamp(){
  panX=Math.max(minPanX,Math.min(0,panX));
 }
 function trains(){
- const rows=direction==="down"?D.kumamotoDownDepartures:D.kumamotoUpDepartures;
- const result=rows.map((r,i)=>({
-  time:timeSeconds(r[0]),dest:r[1],type:r[2],
-  name:(r[3]||((r[2]==="rapid"?"快速":r[2]==="express"?"特急":"普通")+" "+(D.destinationNames[r[1]]||r[1]))),
-  id:"daily-"+i
- }));
- D.exactTrains.forEach((tr,i)=>{
+ return D.exactTrains.map((tr,i)=>{
   const points=tr.path.map(([station,time])=>({station:stationById.get(station),time:timeSeconds(time)})).filter(p=>p.station);
-  result.push({type:tr.type,name:tr.name,id:"exact-"+i,path:points,exact:true});
+  return {type:tr.type,name:tr.name,id:"exact-"+i,path:points,exact:true};
  });
- return result;
 }
 function makePath(train){
  if(train.path)return train.path;
@@ -119,8 +112,7 @@ function render(){
  const trackH=height-24,contentH=BASE_H*DIST_SCALE,scrollY=Math.max(0,TOP+contentH-height),thumbH=Math.max(30,Math.min(trackH,height/contentH*trackH));
  if(scrollY>0){const ty=10+(-panY/scrollY)*(trackH-thumbH);ctx.fillStyle="rgba(15,23,42,.16)";ctx.fillRect(width-10,10,6,trackH);ctx.fillStyle="rgba(100,116,139,.55)";ctx.fillRect(width-10,ty,6,thumbH);}
 }
-function setDirection(next){direction=next;document.querySelectorAll(".direction-btn").forEach(b=>{const active=b.dataset.direction===next;b.classList.toggle("active",active);b.classList.toggle("btn-primary",active);b.classList.toggle("btn-outline",!active);});render();}
-document.querySelectorAll(".direction-btn").forEach(b=>b.addEventListener("click",()=>setDirection(b.dataset.direction)));
+
 canvas.addEventListener("wheel",e=>{e.preventDefault();if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))panX-=e.deltaY||e.deltaX;else panY-=e.deltaY;clamp();render();},{passive:false});
 canvas.addEventListener("pointerdown",e=>{dragging=true;pointerMoved=false;dragX=e.clientX;dragY=e.clientY;startPanX=panX;startPanY=panY;canvas.setPointerCapture(e.pointerId);canvas.style.cursor="grabbing";});
 canvas.addEventListener("pointermove",e=>{if(!dragging)return;if(Math.abs(e.clientX-dragX)>4||Math.abs(e.clientY-dragY)>4)pointerMoved=true;panX=startPanX+(e.clientX-dragX);panY=startPanY+(e.clientY-dragY);clamp();render();});
