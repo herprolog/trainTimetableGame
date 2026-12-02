@@ -38,6 +38,7 @@ function trains(){
   id:"daily-"+i
  }));
  D.exactTrains.forEach((tr,i)=>{
+  if(tr.direction && tr.direction!==direction)return;
   const points=tr.path.map(([station,time])=>({station:stationById.get(station),time:timeSeconds(time)})).filter(p=>p.station);
   result.push({type:tr.type,name:tr.name,id:"exact-"+i,path:points,exact:true});
  });
@@ -99,11 +100,20 @@ function render(){
  // left fixed station-name column, rendered last to cover scrolling grid
  ctx.fillStyle="#f8fafc";ctx.fillRect(0,0,LEFT,height);
  ctx.strokeStyle="#cbd5e1";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(LEFT,0);ctx.lineTo(LEFT,height);ctx.stroke();
- ctx.fillStyle="#0284c7";const topY=yDist(0),bottomY=yDist(MAX_KM);ctx.fillRect(112,Math.max(0,topY),6,Math.max(0,Math.min(height,bottomY)-Math.max(0,topY)));
- ctx.font="9px sans-serif";ctx.textAlign="left";ctx.fillStyle="#0369a1";ctx.fillText("║ 複線区間",6,22);
+ // 豊肥本線は区間全体が単線。駅構内の行き違い設備だけを模式表示する。
+ const railX=116, topY=yDist(0), bottomY=yDist(MAX_KM);
+ ctx.strokeStyle="#475569";ctx.lineWidth=2;
+ ctx.beginPath();ctx.moveTo(railX,topY);ctx.lineTo(railX,bottomY);ctx.stroke();
+ ctx.font="9px sans-serif";ctx.textAlign="left";ctx.fillStyle="#475569";ctx.fillText("単線・駅構内で行き違い",6,22);
  D.stationRows.forEach(s=>{
   const y=yDist(s[2]);if(y<10||y>height-20)return;
-  if(s[4]){ctx.fillStyle="#f1f5f9";ctx.fillRect(14,y-9,94,18);ctx.strokeStyle="#cbd5e1";ctx.lineWidth=1;ctx.strokeRect(14,y-9,94,18);}
+  const facility=D.stationFacilities&&D.stationFacilities[s[0]];
+  if(facility&&facility.passing){
+    ctx.strokeStyle="#64748b";ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(railX,y-10);ctx.lineTo(railX-7,y-10);ctx.lineTo(railX-7,y+10);ctx.lineTo(railX,y+10);ctx.stroke();
+  }
+  ctx.fillStyle="#f8fafc";ctx.fillRect(14,y-9,94,18);
+  if(s[4]){ctx.strokeStyle="#cbd5e1";ctx.lineWidth=1;ctx.strokeRect(14,y-9,94,18);}
   ctx.fillStyle=s[4]?"#0f172a":"#64748b";ctx.font=s[4]?"bold 11px sans-serif":"10px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(s[1],60,y);
  });
  // Scrollbars
@@ -130,7 +140,10 @@ canvas.addEventListener("click",e=>{
 canvas.addEventListener("pointercancel",()=>{dragging=false;canvas.style.cursor="grab";});
 function showStation(station,canvasY){
  const hint=document.getElementById("stationHint");
- hint.textContent=station[3] ? station[3]+"番線" : "番線数未設定";
+ const facility=D.stationFacilities&&D.stationFacilities[station[0]];
+ hint.textContent=facility
+  ? (station[1]+"｜駅構内線路数："+facility.trackCount+"線｜"+(facility.passing?"行き違い可能":"行き違い不可")+(facility.note?"｜"+facility.note:""))
+  : station[1]+"｜設備情報未設定";
  hint.style.top=Math.max(8,Math.min(height-34,canvasY-14))+"px";
  hint.classList.add("visible");
  if(hintTimer)clearTimeout(hintTimer);
