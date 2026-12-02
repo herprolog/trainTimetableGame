@@ -878,6 +878,32 @@ const TrainGame = window.TrainGame;
     ])
   };
 
+
+  EXACT_BY_ORIGIN_TIME['hakata|06:00'] = {
+    trainNumber: '2001H',
+    displayName: 'リレーかもめ1号',
+    stops: buildExactRoute('hakata', 'tosu', 'down', [
+      ['hakata',null,'06:00'],['takeshita',null,null,true],['sasabaru',null,null,true],
+      ['minami_fukuoka',null,null,true],['kasuga',null,null,true],['onojo',null,null,true],
+      ['mizuki',null,null,true],['tofuro_minami',null,null,true],['futsukaichi','06:10','06:11'],
+      ['tenpaizan',null,null,true],['haruda',null,null,true],['keyakidai',null,null,true],
+      ['kiyama',null,null,true],['yayoigaoka',null,null,true],['tashiro',null,null,true],
+      ['tosu','06:21','06:22']
+    ])
+  };
+  EXACT_BY_ORIGIN_TIME['hakata|07:43'] = {
+    trainNumber: '81D',
+    displayName: 'ゆふ1号',
+    stops: buildExactRoute('hakata', 'kurume', 'down', [
+      ['hakata',null,'07:43'],['takeshita',null,null,true],['sasabaru',null,null,true],
+      ['minami_fukuoka',null,null,true],['kasuga',null,null,true],['onojo',null,null,true],
+      ['mizuki',null,null,true],['tofuro_minami',null,null,true],['futsukaichi','07:59','07:59'],
+      ['tenpaizan',null,null,true],['haruda',null,null,true],['keyakidai',null,null,true],
+      ['kiyama',null,null,true],['yayoigaoka',null,null,true],['tashiro',null,null,true],
+      ['tosu','08:13','08:15'],['hizen_asahi',null,null,true],['kurume','08:23','08:25']
+    ])
+  };
+
   const DESTINATION_NAMES = {};
   STATIONS.forEach(function(station) { DESTINATION_NAMES[station.id] = station.name; });
 
@@ -897,12 +923,14 @@ const TrainGame = window.TrainGame;
     return {
       id: id,
       patternKey: id,
-      name: exact ? exact.trainNumber : (departure[3] || (typeName + ' ' + time + '発')) + ' ' + originName + '→' + destinationName,
+      name: exact ? (exact.displayName || exact.trainNumber) : (departure[3] || (typeName + ' ' + time + '発')) + ' ' + originName + '→' + destinationName,
       type: type,
       direction: direction,
       stops: stops,
-      estimatedIntermediateTimes: !exact,
-      source: exact ? 'JR九州列車詳細時刻' : 'JR九州駅別発車時刻＋途中時刻補間'
+      estimatedIntermediateTimes: stops.some(function(stop) { return stop.estimated; }),
+      source: exact
+        ? (stops.some(function(stop) { return stop.estimated; }) ? 'JR九州列車詳細時刻＋通過駅時刻補間' : 'JR九州列車詳細時刻')
+        : 'JR九州駅別発車時刻＋途中時刻補間'
     };
   }
 
@@ -965,7 +993,7 @@ const TrainGame = window.TrainGame;
       baseDate: '2026-12-02',
       revision: '2026年11月号',
       serviceCount: BASE_TRAINS.length,
-      exactStopTimeCount: BASE_TRAINS.filter(function(train) { return !train.estimatedIntermediateTimes; }).length,
+      fullyExactServiceCount: BASE_TRAINS.filter(function(train) { return !train.estimatedIntermediateTimes; }).length,
       interpolatedServiceCount: BASE_TRAINS.filter(function(train) { return train.estimatedIntermediateTimes; }).length
     },
     DIFFICULTY_PATTERNS: {
