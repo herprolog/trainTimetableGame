@@ -15,7 +15,7 @@
     return '<div class="station '+(s[4]?'major ':'')+(end?'end':'')+'"><span class="km">'+Number(s[2]).toFixed(1)+' km</span><span class="dot"></span><span class="station-name">'+s[1]+'</span>'+(end?'<small>'+(i===0?'起点':'終点')+'</small>':'')+'</div>';
   }).join("");
   function render(){
-    const list=direction==="down"?data.hakataDepartures:data.yatsushiroDepartures;
+    const list=direction==="down"?data.kumamotoDownDepartures:data.kumamotoUpDepartures;
     const q=filter.value.trim().toLowerCase();
     const rows=list.filter(x=>(x.join(" ")).toLowerCase().includes(q));
     body.innerHTML=rows.map(x=>{
@@ -25,8 +25,8 @@
       return '<tr><td>'+x[0]+'</td><td><span class="kind '+cls+'">'+type+'</span></td><td>'+destination+'</td></tr>';
     }).join("")||'<tr><td colspan="3">該当する列車はありません</td></tr>';
     count.textContent=rows.length+" / "+list.length+" 本を表示";
-    source.href=direction==="down"?data.source.hakata:data.source.yatsushiro;
-    source.textContent=(direction==="down"?"博多駅":"八代駅")+"のJR九州公式時刻表を開く ↗";
+    source.href=direction==="down"?data.source.kumamotoDown:data.source.kumamotoUp;
+    source.textContent="熊本駅 "+(direction==="down"?"八代方面":"博多方面")+" のJR九州公式時刻表を開く ↗";
   }
   document.querySelectorAll(".tab").forEach(btn=>btn.addEventListener("click",()=>{
     direction=btn.dataset.direction;
