@@ -32,20 +32,8 @@ function clamp(){
 }
 function trains(){
  return D.exactTrains.map((tr,i)=>{
-  const base=tr.path.map(([station,time])=>({station:stationById.get(station),time:timeSeconds(time)})).filter(p=>p.station);
-  const waits=(tr.temporaryWaits||[]).slice().sort((a,b)=>a.atSeconds-b.atSeconds);
-  const points=base.map(p=>({...p,time:p.time+waits.filter(w=>p.time>=w.atSeconds).reduce((sum,w)=>sum+w.durationSeconds,0),kind:"path"}));
-  const waitSegments=[];
-  waits.forEach(w=>{
-   const station=stationById.get(w.station);if(!station)return;
-   const prior=waits.filter(x=>x.atSeconds<w.atSeconds).reduce((sum,x)=>sum+x.durationSeconds,0);
-   const start=w.atSeconds+prior,end=start+w.durationSeconds;
-   waitSegments.push({station,start,end,reason:w.reason});
-   points.push({station,time:start,kind:"wait-start"},{station,time:end,kind:"wait-end"});
-  });
-  const priority={"wait-start":0,"wait-end":1,"path":2};
-  points.sort((a,b)=>a.time-b.time||priority[a.kind]-priority[b.kind]);
-  return {type:tr.type,name:tr.name,id:"exact-"+i,path:points,waitSegments,exact:true};
+  const points=tr.path.map(([station,time])=>({station:stationById.get(station),time:timeSeconds(time)})).filter(p=>p.station);
+  return {type:tr.type,name:tr.name,id:"exact-"+i,path:points,exact:true};
  });
 }
 
@@ -99,15 +87,6 @@ function render(){
   });
   ctx.restore();
  });
- // 一時待機は停車とは別の運転上の待機として橙色の破線で表示
- renderedTrains.forEach(train=>(train.waitSegments||[]).forEach(wait=>{
-  const x1=xTime(wait.start),x2=xTime(wait.end),y=yDist(wait.station[2]);
-  if(Math.max(x1,x2)<LEFT||Math.min(x1,x2)>width||y<0||y>height)return;
-  ctx.save();ctx.strokeStyle="#d97706";ctx.lineWidth=4;ctx.setLineDash([5,3]);
-  ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);ctx.stroke();
-  ctx.setLineDash([]);ctx.fillStyle="#b45309";ctx.font="bold 10px sans-serif";
-  ctx.textAlign="center";ctx.textBaseline="bottom";ctx.fillText("Ⅱ",(x1+x2)/2,y-3);ctx.restore();
- }));
  // left fixed station-name column, rendered last to cover scrolling grid
  ctx.fillStyle="#f8fafc";ctx.fillRect(0,0,LEFT,height);
  ctx.strokeStyle="#cbd5e1";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(LEFT,0);ctx.lineTo(LEFT,height);ctx.stroke();
