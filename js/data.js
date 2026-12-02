@@ -844,27 +844,59 @@ window.RAIL_DATA = {
     "number": "1071D",
     "type": "express",
     "name": "九州横断特急 1号",
-    "source": "JR九州 2026-12-02",
+    "source": "衝突回避用の仮想スジ（全特急速度統一）",
     "path": [
       [
         "kumamoto",
-        "08:25"
+        "03:00:00"
+      ],
+      [
+        "heisei",
+        "03:02:23"
+      ],
+      [
+        "minami_kumamoto",
+        "03:03:11"
       ],
       [
         "shin_suizenji",
-        "08:33"
+        "03:04:36"
       ],
       [
         "shin_suizenji",
-        "08:34"
+        "03:05:36"
+      ],
+      [
+        "suizenji",
+        "03:06:08"
+      ],
+      [
+        "tokai_gakuenmae",
+        "03:07:54"
+      ],
+      [
+        "tatsutaguchi",
+        "03:08:53"
+      ],
+      [
+        "musashizuka",
+        "03:12:25"
+      ],
+      [
+        "hikari_no_mori",
+        "03:14:06"
+      ],
+      [
+        "sanrigi",
+        "03:14:59"
+      ],
+      [
+        "haramizu",
+        "03:17:44"
       ],
       [
         "higo_ozu",
-        "09:03"
-      ],
-      [
-        "higo_ozu",
-        "09:09"
+        "03:21:00"
       ]
     ],
     "direction": "down"
@@ -1294,27 +1326,59 @@ window.RAIL_DATA = {
     "number": "8091D",
     "type": "express",
     "name": "あそぼーい！ 1号",
-    "source": "JR九州 2026-12-02",
+    "source": "衝突回避用の仮想スジ（全特急速度統一）",
     "path": [
       [
         "kumamoto",
-        "09:57"
+        "03:22:00"
+      ],
+      [
+        "heisei",
+        "03:24:23"
+      ],
+      [
+        "minami_kumamoto",
+        "03:25:11"
       ],
       [
         "shin_suizenji",
-        "10:03"
+        "03:26:36"
       ],
       [
         "shin_suizenji",
-        "10:04"
+        "03:27:36"
+      ],
+      [
+        "suizenji",
+        "03:28:08"
+      ],
+      [
+        "tokai_gakuenmae",
+        "03:29:54"
+      ],
+      [
+        "tatsutaguchi",
+        "03:30:53"
+      ],
+      [
+        "musashizuka",
+        "03:34:25"
+      ],
+      [
+        "hikari_no_mori",
+        "03:36:06"
+      ],
+      [
+        "sanrigi",
+        "03:36:59"
+      ],
+      [
+        "haramizu",
+        "03:39:44"
       ],
       [
         "higo_ozu",
-        "10:25"
-      ],
-      [
-        "higo_ozu",
-        "10:32"
+        "03:43:00"
       ]
     ],
     "direction": "down"
@@ -1599,27 +1663,59 @@ window.RAIL_DATA = {
     "number": "1073D",
     "type": "express",
     "name": "九州横断特急 3号",
-    "source": "JR九州 2026-12-02",
+    "source": "衝突回避用の仮想スジ（全特急速度統一）",
     "path": [
       [
         "kumamoto",
-        "11:51"
+        "03:44:00"
+      ],
+      [
+        "heisei",
+        "03:46:23"
+      ],
+      [
+        "minami_kumamoto",
+        "03:47:11"
       ],
       [
         "shin_suizenji",
-        "11:57"
+        "03:48:36"
       ],
       [
         "shin_suizenji",
-        "11:58"
+        "03:49:36"
+      ],
+      [
+        "suizenji",
+        "03:50:08"
+      ],
+      [
+        "tokai_gakuenmae",
+        "03:51:54"
+      ],
+      [
+        "tatsutaguchi",
+        "03:52:53"
+      ],
+      [
+        "musashizuka",
+        "03:56:25"
+      ],
+      [
+        "hikari_no_mori",
+        "03:58:06"
+      ],
+      [
+        "sanrigi",
+        "03:58:59"
+      ],
+      [
+        "haramizu",
+        "04:01:44"
       ],
       [
         "higo_ozu",
-        "12:19"
-      ],
-      [
-        "higo_ozu",
-        "12:24"
+        "04:05:00"
       ]
     ],
     "direction": "down"
@@ -1924,28 +2020,60 @@ window.RAIL_DATA = {
     "number": "8093D",
     "type": "express",
     "name": "あそぼーい！ 3号",
-    "source": "JR九州 2026-12-02",
+    "source": "衝突回避用の仮想スジ（全特急速度統一）",
     "direction": "down",
     "path": [
       [
         "kumamoto",
-        "13:36"
+        "04:06:00"
+      ],
+      [
+        "heisei",
+        "04:08:23"
+      ],
+      [
+        "minami_kumamoto",
+        "04:09:11"
       ],
       [
         "shin_suizenji",
-        "13:42"
+        "04:10:36"
       ],
       [
         "shin_suizenji",
-        "13:43"
+        "04:11:36"
+      ],
+      [
+        "suizenji",
+        "04:12:08"
+      ],
+      [
+        "tokai_gakuenmae",
+        "04:13:54"
+      ],
+      [
+        "tatsutaguchi",
+        "04:14:53"
+      ],
+      [
+        "musashizuka",
+        "04:18:25"
+      ],
+      [
+        "hikari_no_mori",
+        "04:20:06"
+      ],
+      [
+        "sanrigi",
+        "04:20:59"
+      ],
+      [
+        "haramizu",
+        "04:23:44"
       ],
       [
         "higo_ozu",
-        "14:05"
-      ],
-      [
-        "higo_ozu",
-        "14:06"
+        "04:27:00"
       ]
     ]
   },
@@ -2297,28 +2425,60 @@ window.RAIL_DATA = {
     "number": "1075D",
     "type": "express",
     "name": "九州横断特急 5号",
-    "source": "JR九州 2026-12-02",
+    "source": "衝突回避用の仮想スジ（全特急速度統一）",
     "direction": "down",
     "path": [
       [
         "kumamoto",
-        "15:23"
+        "04:28:00"
+      ],
+      [
+        "heisei",
+        "04:30:23"
+      ],
+      [
+        "minami_kumamoto",
+        "04:31:11"
       ],
       [
         "shin_suizenji",
-        "15:31"
+        "04:32:36"
       ],
       [
         "shin_suizenji",
-        "15:32"
+        "04:33:36"
+      ],
+      [
+        "suizenji",
+        "04:34:08"
+      ],
+      [
+        "tokai_gakuenmae",
+        "04:35:54"
+      ],
+      [
+        "tatsutaguchi",
+        "04:36:53"
+      ],
+      [
+        "musashizuka",
+        "04:40:25"
+      ],
+      [
+        "hikari_no_mori",
+        "04:42:06"
+      ],
+      [
+        "sanrigi",
+        "04:42:59"
+      ],
+      [
+        "haramizu",
+        "04:45:44"
       ],
       [
         "higo_ozu",
-        "15:58"
-      ],
-      [
-        "higo_ozu",
-        "16:03"
+        "04:49:00"
       ]
     ]
   },
@@ -6551,28 +6711,60 @@ window.RAIL_DATA = {
     "number": "1072D",
     "type": "express",
     "name": "九州横断特急 2号",
-    "source": "JR九州 2026-12-02",
+    "source": "衝突回避用の仮想スジ（全特急速度統一）",
     "direction": "up",
     "path": [
       [
         "higo_ozu",
-        "10:46"
+        "24:30:00"
       ],
       [
-        "higo_ozu",
-        "10:48"
+        "haramizu",
+        "24:33:16"
+      ],
+      [
+        "sanrigi",
+        "24:36:01"
+      ],
+      [
+        "hikari_no_mori",
+        "24:36:54"
+      ],
+      [
+        "musashizuka",
+        "24:38:35"
+      ],
+      [
+        "tatsutaguchi",
+        "24:42:07"
+      ],
+      [
+        "tokai_gakuenmae",
+        "24:43:06"
+      ],
+      [
+        "suizenji",
+        "24:44:52"
       ],
       [
         "shin_suizenji",
-        "11:07"
+        "24:45:24"
       ],
       [
         "shin_suizenji",
-        "11:08"
+        "24:46:24"
+      ],
+      [
+        "minami_kumamoto",
+        "24:47:49"
+      ],
+      [
+        "heisei",
+        "24:48:37"
       ],
       [
         "kumamoto",
-        "11:21"
+        "24:51:00"
       ]
     ]
   },
@@ -8035,28 +8227,60 @@ window.RAIL_DATA = {
     "number": "8092D",
     "type": "express",
     "name": "あそぼーい！ 2号",
-    "source": "JR九州 2026-12-02",
+    "source": "衝突回避用の仮想スジ（全特急速度統一）",
     "direction": "up",
     "path": [
       [
         "higo_ozu",
-        "12:53"
+        "24:52:00"
       ],
       [
-        "higo_ozu",
-        "12:54"
+        "haramizu",
+        "24:55:16"
+      ],
+      [
+        "sanrigi",
+        "24:58:01"
+      ],
+      [
+        "hikari_no_mori",
+        "24:58:54"
+      ],
+      [
+        "musashizuka",
+        "25:00:35"
+      ],
+      [
+        "tatsutaguchi",
+        "25:04:07"
+      ],
+      [
+        "tokai_gakuenmae",
+        "25:05:06"
+      ],
+      [
+        "suizenji",
+        "25:06:52"
       ],
       [
         "shin_suizenji",
-        "13:12"
+        "25:07:24"
       ],
       [
         "shin_suizenji",
-        "13:13"
+        "25:08:24"
+      ],
+      [
+        "minami_kumamoto",
+        "25:09:49"
+      ],
+      [
+        "heisei",
+        "25:10:37"
       ],
       [
         "kumamoto",
-        "13:20"
+        "25:13:00"
       ]
     ]
   },
@@ -8064,28 +8288,60 @@ window.RAIL_DATA = {
     "number": "1074D",
     "type": "express",
     "name": "九州横断特急 4号",
-    "source": "JR九州 2026-12-02",
+    "source": "衝突回避用の仮想スジ（全特急速度統一）",
     "direction": "up",
     "path": [
       [
         "higo_ozu",
-        "14:33"
+        "25:14:00"
       ],
       [
-        "higo_ozu",
-        "14:33"
+        "haramizu",
+        "25:17:16"
+      ],
+      [
+        "sanrigi",
+        "25:20:01"
+      ],
+      [
+        "hikari_no_mori",
+        "25:20:54"
+      ],
+      [
+        "musashizuka",
+        "25:22:35"
+      ],
+      [
+        "tatsutaguchi",
+        "25:26:07"
+      ],
+      [
+        "tokai_gakuenmae",
+        "25:27:06"
+      ],
+      [
+        "suizenji",
+        "25:28:52"
       ],
       [
         "shin_suizenji",
-        "14:58"
+        "25:29:24"
       ],
       [
         "shin_suizenji",
-        "14:58"
+        "25:30:24"
+      ],
+      [
+        "minami_kumamoto",
+        "25:31:49"
+      ],
+      [
+        "heisei",
+        "25:32:37"
       ],
       [
         "kumamoto",
-        "15:05"
+        "25:35:00"
       ]
     ]
   },
@@ -8093,28 +8349,60 @@ window.RAIL_DATA = {
     "number": "8094D",
     "type": "express",
     "name": "あそぼーい！ 4号",
-    "source": "JR九州 2026-12-02",
+    "source": "衝突回避用の仮想スジ（全特急速度統一）",
     "direction": "up",
     "path": [
       [
         "higo_ozu",
-        "16:37"
+        "25:36:00"
       ],
       [
-        "higo_ozu",
-        "16:39"
+        "haramizu",
+        "25:39:16"
+      ],
+      [
+        "sanrigi",
+        "25:42:01"
+      ],
+      [
+        "hikari_no_mori",
+        "25:42:54"
+      ],
+      [
+        "musashizuka",
+        "25:44:35"
+      ],
+      [
+        "tatsutaguchi",
+        "25:48:07"
+      ],
+      [
+        "tokai_gakuenmae",
+        "25:49:06"
+      ],
+      [
+        "suizenji",
+        "25:50:52"
       ],
       [
         "shin_suizenji",
-        "16:59"
+        "25:51:24"
       ],
       [
         "shin_suizenji",
-        "17:00"
+        "25:52:24"
+      ],
+      [
+        "minami_kumamoto",
+        "25:53:49"
+      ],
+      [
+        "heisei",
+        "25:54:37"
       ],
       [
         "kumamoto",
-        "17:08"
+        "25:57:00"
       ]
     ]
   },
@@ -9480,28 +9768,60 @@ window.RAIL_DATA = {
     "number": "1076D",
     "type": "express",
     "name": "九州横断特急 6号",
-    "source": "JR九州 2026-12-02",
+    "source": "衝突回避用の仮想スジ（全特急速度統一）",
     "direction": "up",
     "path": [
       [
         "higo_ozu",
-        "18:09"
+        "25:58:00"
       ],
       [
-        "higo_ozu",
-        "18:14"
+        "haramizu",
+        "26:01:16"
+      ],
+      [
+        "sanrigi",
+        "26:04:01"
+      ],
+      [
+        "hikari_no_mori",
+        "26:04:54"
+      ],
+      [
+        "musashizuka",
+        "26:06:35"
+      ],
+      [
+        "tatsutaguchi",
+        "26:10:07"
+      ],
+      [
+        "tokai_gakuenmae",
+        "26:11:06"
+      ],
+      [
+        "suizenji",
+        "26:12:52"
       ],
       [
         "shin_suizenji",
-        "18:40"
+        "26:13:24"
       ],
       [
         "shin_suizenji",
-        "18:41"
+        "26:14:24"
+      ],
+      [
+        "minami_kumamoto",
+        "26:15:49"
+      ],
+      [
+        "heisei",
+        "26:16:37"
       ],
       [
         "kumamoto",
-        "18:48"
+        "26:19:00"
       ]
     ]
   },
