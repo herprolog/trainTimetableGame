@@ -844,23 +844,27 @@ window.RAIL_DATA = {
     "number": "1071D",
     "type": "express",
     "name": "九州横断特急 1号",
-    "source": "仮想スジ（68km/h・8:00〜22:00内）",
+    "source": "JR九州 2026-12-02",
     "path": [
       [
         "kumamoto",
-        "10:00:38.000"
+        "08:25"
       ],
       [
         "shin_suizenji",
-        "10:05:13.294"
+        "08:33"
       ],
       [
         "shin_suizenji",
-        "10:06:13.294"
+        "08:34"
       ],
       [
         "higo_ozu",
-        "10:21:34.471"
+        "09:03"
+      ],
+      [
+        "higo_ozu",
+        "09:09"
       ]
     ],
     "direction": "down"
@@ -1290,23 +1294,27 @@ window.RAIL_DATA = {
     "number": "8091D",
     "type": "express",
     "name": "あそぼーい！ 1号",
-    "source": "仮想スジ（68km/h・8:00〜22:00内）",
+    "source": "JR九州 2026-12-02",
     "path": [
       [
         "kumamoto",
-        "11:34:00.000"
+        "09:57"
       ],
       [
         "shin_suizenji",
-        "11:38:35.294"
+        "10:03"
       ],
       [
         "shin_suizenji",
-        "11:39:35.294"
+        "10:04"
       ],
       [
         "higo_ozu",
-        "11:54:56.471"
+        "10:25"
+      ],
+      [
+        "higo_ozu",
+        "10:32"
       ]
     ],
     "direction": "down"
@@ -1591,23 +1599,27 @@ window.RAIL_DATA = {
     "number": "1073D",
     "type": "express",
     "name": "九州横断特急 3号",
-    "source": "仮想スジ（68km/h・8:00〜22:00内）",
+    "source": "JR九州 2026-12-02",
     "path": [
       [
         "kumamoto",
-        "12:30:08.000"
+        "11:51"
       ],
       [
         "shin_suizenji",
-        "12:34:43.294"
+        "11:57"
       ],
       [
         "shin_suizenji",
-        "12:35:43.294"
+        "11:58"
       ],
       [
         "higo_ozu",
-        "12:51:04.471"
+        "12:19"
+      ],
+      [
+        "higo_ozu",
+        "12:24"
       ]
     ],
     "direction": "down"
@@ -1912,24 +1924,28 @@ window.RAIL_DATA = {
     "number": "8093D",
     "type": "express",
     "name": "あそぼーい！ 3号",
-    "source": "仮想スジ（68km/h・8:00〜22:00内）",
+    "source": "JR九州 2026-12-02",
     "direction": "down",
     "path": [
       [
         "kumamoto",
-        "14:57:20.000"
+        "13:36"
       ],
       [
         "shin_suizenji",
-        "15:01:55.294"
+        "13:42"
       ],
       [
         "shin_suizenji",
-        "15:02:55.294"
+        "13:43"
       ],
       [
         "higo_ozu",
-        "15:18:16.471"
+        "14:05"
+      ],
+      [
+        "higo_ozu",
+        "14:06"
       ]
     ]
   },
@@ -2281,24 +2297,28 @@ window.RAIL_DATA = {
     "number": "1075D",
     "type": "express",
     "name": "九州横断特急 5号",
-    "source": "仮想スジ（68km/h・8:00〜22:00内）",
+    "source": "JR九州 2026-12-02",
     "direction": "down",
     "path": [
       [
         "kumamoto",
-        "15:37:38.000"
+        "15:23"
       ],
       [
         "shin_suizenji",
-        "15:42:13.294"
+        "15:31"
       ],
       [
         "shin_suizenji",
-        "15:43:13.294"
+        "15:32"
       ],
       [
         "higo_ozu",
-        "15:58:34.471"
+        "15:58"
+      ],
+      [
+        "higo_ozu",
+        "16:03"
       ]
     ]
   },
@@ -6531,24 +6551,28 @@ window.RAIL_DATA = {
     "number": "1072D",
     "type": "express",
     "name": "九州横断特急 2号",
-    "source": "仮想スジ（68km/h・8:00〜22:00内）",
+    "source": "JR九州 2026-12-02",
     "direction": "up",
     "path": [
       [
         "higo_ozu",
-        "10:48:55.000"
+        "10:46"
+      ],
+      [
+        "higo_ozu",
+        "10:48"
       ],
       [
         "shin_suizenji",
-        "11:04:16.176"
+        "11:07"
       ],
       [
         "shin_suizenji",
-        "11:05:16.176"
+        "11:08"
       ],
       [
         "kumamoto",
-        "11:09:51.471"
+        "11:21"
       ]
     ]
   },
@@ -8011,24 +8035,28 @@ window.RAIL_DATA = {
     "number": "8092D",
     "type": "express",
     "name": "あそぼーい！ 2号",
-    "source": "仮想スジ（68km/h・8:00〜22:00内）",
+    "source": "JR九州 2026-12-02",
     "direction": "up",
     "path": [
       [
         "higo_ozu",
-        "12:12:00.000"
+        "12:53"
+      ],
+      [
+        "higo_ozu",
+        "12:54"
       ],
       [
         "shin_suizenji",
-        "12:27:21.176"
+        "13:12"
       ],
       [
         "shin_suizenji",
-        "12:28:21.176"
+        "13:13"
       ],
       [
         "kumamoto",
-        "12:32:56.471"
+        "13:20"
       ]
     ]
   },
@@ -8036,24 +8064,28 @@ window.RAIL_DATA = {
     "number": "1074D",
     "type": "express",
     "name": "九州横断特急 4号",
-    "source": "仮想スジ（68km/h・8:00〜22:00内）",
+    "source": "JR九州 2026-12-02",
     "direction": "up",
     "path": [
       [
         "higo_ozu",
-        "12:54:11.000"
+        "14:33"
+      ],
+      [
+        "higo_ozu",
+        "14:33"
       ],
       [
         "shin_suizenji",
-        "13:09:32.176"
+        "14:58"
       ],
       [
         "shin_suizenji",
-        "13:10:32.176"
+        "14:58"
       ],
       [
         "kumamoto",
-        "13:15:07.471"
+        "15:05"
       ]
     ]
   },
@@ -8061,24 +8093,28 @@ window.RAIL_DATA = {
     "number": "8094D",
     "type": "express",
     "name": "あそぼーい！ 4号",
-    "source": "仮想スジ（68km/h・8:00〜22:00内）",
+    "source": "JR九州 2026-12-02",
     "direction": "up",
     "path": [
       [
         "higo_ozu",
-        "13:41:39.000"
+        "16:37"
+      ],
+      [
+        "higo_ozu",
+        "16:39"
       ],
       [
         "shin_suizenji",
-        "13:57:00.176"
+        "16:59"
       ],
       [
         "shin_suizenji",
-        "13:58:00.176"
+        "17:00"
       ],
       [
         "kumamoto",
-        "14:02:35.471"
+        "17:08"
       ]
     ]
   },
@@ -9444,24 +9480,28 @@ window.RAIL_DATA = {
     "number": "1076D",
     "type": "express",
     "name": "九州横断特急 6号",
-    "source": "仮想スジ（68km/h・8:00〜22:00内）",
+    "source": "JR九州 2026-12-02",
     "direction": "up",
     "path": [
       [
         "higo_ozu",
-        "14:51:09.000"
+        "18:09"
+      ],
+      [
+        "higo_ozu",
+        "18:14"
       ],
       [
         "shin_suizenji",
-        "15:06:30.176"
+        "18:40"
       ],
       [
         "shin_suizenji",
-        "15:07:30.176"
+        "18:41"
       ],
       [
         "kumamoto",
-        "15:12:05.471"
+        "18:48"
       ]
     ]
   },
