@@ -710,9 +710,114 @@ const TrainGame = window.TrainGame;
 
   // 熊本より南側を始発とする上り列車。列車詳細の始発駅を維持。
   const INTERMEDIATE_UP_DEPARTURES = [
+    ['kurume','04:51','hakata','local','2320M'],
+    ['kurume','05:23','hakata','local','2322M'],
+    ['araki','05:48','hakata','local','2324M'],
+    ['arao','05:25','hakata','local','2326M'],
     ['uto','06:04','omuta','local','5320M'],
-    ['arisa','06:37','nagasu','local','5322M']
+    ['arisa','06:37','nagasu','local','5322M'],
+    ['tosu','06:45','omuta','local','325M'],
+    ['tosu','07:24','yatsushiro','local','5329M'],
+    ['tosu','07:32','kurume','local','1829D'],
+    ['tosu','08:31','arao','local','331M']
   ];
+
+
+  EXACT_BY_ORIGIN_TIME['kurume|04:51'] = {
+    trainNumber: '2320M',
+    stops: buildExactRoute('kurume', 'hakata', 'up', [
+      ['kurume',null,'04:51'],['hizen_asahi','04:54','04:55'],['tosu','04:58','04:59'],
+      ['tashiro','05:01','05:01'],['yayoigaoka','05:03','05:04'],['kiyama','05:06','05:07'],
+      ['keyakidai','05:09','05:09'],['haruda','05:11','05:12'],['tenpaizan','05:15','05:16'],
+      ['futsukaichi','05:18','05:18'],['tofuro_minami','05:20','05:21'],['mizuki','05:23','05:23'],
+      ['onojo','05:25','05:26'],['kasuga','05:27','05:28'],['minami_fukuoka','05:30','05:31'],
+      ['sasabaru','05:33','05:33'],['takeshita','05:36','05:36'],['hakata','05:40',null]
+    ])
+  };
+  EXACT_BY_ORIGIN_TIME['kurume|05:23'] = {
+    trainNumber: '2322M',
+    stops: buildExactRoute('kurume', 'hakata', 'up', [
+      ['kurume',null,'05:23'],['hizen_asahi','05:26','05:26'],['tosu','05:30','05:31'],
+      ['tashiro','05:33','05:33'],['yayoigaoka','05:36','05:36'],['kiyama','05:38','05:39'],
+      ['keyakidai','05:41','05:42'],['haruda','05:44','05:45'],['tenpaizan','05:48','05:49'],
+      ['futsukaichi','05:51','05:52'],['tofuro_minami','05:54','05:54'],['mizuki','05:57','05:57'],
+      ['onojo','05:59','06:00'],['kasuga','06:02','06:02'],['minami_fukuoka','06:04','06:05'],
+      ['sasabaru','06:07','06:08'],['takeshita','06:10','06:11'],['hakata','06:14',null]
+    ])
+  };
+  EXACT_BY_ORIGIN_TIME['araki|05:48'] = {
+    trainNumber: '2324M',
+    stops: buildExactRoute('araki', 'hakata', 'up', [
+      ['araki',null,'05:48'],['kurume','05:52','05:53'],['hizen_asahi','05:56','05:57'],
+      ['tosu','06:01','06:03'],['tashiro','06:04','06:05'],['yayoigaoka','06:07','06:08'],
+      ['kiyama','06:10','06:10'],['keyakidai','06:12','06:13'],['haruda','06:15','06:16'],
+      ['tenpaizan','06:19','06:19'],['futsukaichi','06:22','06:22'],['tofuro_minami','06:24','06:25'],
+      ['mizuki','06:27','06:27'],['onojo','06:29','06:30'],['kasuga','06:32','06:32'],
+      ['minami_fukuoka','06:34','06:35'],['sasabaru','06:37','06:38'],['takeshita','06:41','06:41'],
+      ['hakata','06:45',null]
+    ])
+  };
+  EXACT_BY_ORIGIN_TIME['arao|05:25'] = {
+    trainNumber: '2326M',
+    stops: buildExactRoute('arao', 'hakata', 'up', [
+      ['arao',null,'05:25'],['omuta','05:29','05:29'],['ginsui','05:32','05:33'],
+      ['yoshino','05:35','05:36'],['wataze','05:38','05:39'],['minami_setaka','05:42','05:43'],
+      ['setaka','05:45','05:46'],['chikugo_funagoya','05:48','05:49'],['hainuzuka','05:52','05:53'],
+      ['nishimuta','05:56','05:57'],['araki','06:00','06:00'],['kurume','06:05','06:05'],
+      ['hizen_asahi','06:08','06:09'],['tosu','06:13','06:14'],['tashiro','06:16','06:16'],
+      ['yayoigaoka','06:19','06:19'],['kiyama','06:22','06:22'],['keyakidai','06:24','06:25'],
+      ['haruda','06:27','06:28'],['tenpaizan','06:31','06:31'],['futsukaichi','06:34','06:34'],
+      ['tofuro_minami','06:36','06:37'],['mizuki','06:39','06:40'],['onojo','06:41','06:42'],
+      ['kasuga','06:44','06:44'],['minami_fukuoka','06:47','06:48'],['sasabaru','06:50','06:51'],
+      ['takeshita','06:53','06:54'],['hakata','06:57',null]
+    ])
+  };
+  EXACT_BY_ORIGIN_TIME['tosu|06:45'] = {
+    trainNumber: '325M',
+    stops: buildExactRoute('tosu', 'omuta', 'down', [
+      ['tosu',null,'06:45'],['hizen_asahi','06:48','06:49'],['kurume','06:53','06:53'],
+      ['araki','06:57','06:58'],['nishimuta','07:01','07:01'],['hainuzuka','07:05','07:06'],
+      ['chikugo_funagoya','07:09','07:10'],['setaka','07:13','07:13'],
+      ['minami_setaka','07:16','07:17'],['wataze','07:20','07:21'],
+      ['yoshino','07:24','07:24'],['ginsui','07:27','07:27'],['omuta','07:31',null]
+    ])
+  };
+  EXACT_BY_ORIGIN_TIME['tosu|07:24'] = {
+    trainNumber: '5329M',
+    stops: buildExactRoute('tosu', 'yatsushiro', 'down', [
+      ['tosu',null,'07:24'],['hizen_asahi','07:28','07:29'],['kurume','07:32','07:32'],
+      ['araki','07:36','07:37'],['nishimuta','07:40','07:40'],['hainuzuka','07:44','07:44'],
+      ['chikugo_funagoya','07:48','07:48'],['setaka','07:51','07:51'],
+      ['minami_setaka','07:54','07:54'],['wataze','07:58','07:58'],
+      ['yoshino','08:01','08:01'],['ginsui','08:04','08:05'],['omuta','08:08','08:10'],
+      ['arao','08:14','08:15'],['minami_arao','08:18','08:18'],['nagasu','08:23','08:23'],
+      ['ohnoshita','08:27','08:28'],['tamana','08:32','08:32'],['higo_ikura','08:36','08:37'],
+      ['konoha','08:40','08:41'],['tabaruzaka','08:44','08:45'],['ueki','08:49','08:49'],
+      ['nishisato','08:53','08:53'],['sojo_daigakumae','08:56','08:57'],
+      ['kami_kumamoto','08:59','09:00'],['kumamoto','09:04','09:06'],
+      ['nishi_kumamoto','09:11','09:11'],['kawashiri','09:14','09:15'],
+      ['tomiai','09:18','09:19'],['uto','09:22','09:22'],['matsubase','09:26','09:26'],
+      ['ogawa','09:31','09:32'],['arisa','09:36','09:36'],['chitcho','09:40','09:40'],
+      ['shin_yatsushiro','09:42','09:43'],['yatsushiro','09:46',null]
+    ])
+  };
+  EXACT_BY_ORIGIN_TIME['tosu|07:32'] = {
+    trainNumber: '1829D',
+    stops: buildExactRoute('tosu', 'kurume', 'down', [
+      ['tosu',null,'07:32'],['hizen_asahi','07:36','07:36'],['kurume','07:40',null]
+    ])
+  };
+  EXACT_BY_ORIGIN_TIME['tosu|08:31'] = {
+    trainNumber: '331M',
+    stops: buildExactRoute('tosu', 'arao', 'down', [
+      ['tosu',null,'08:31'],['hizen_asahi','08:35','08:35'],['kurume','08:39','08:39'],
+      ['araki','08:44','08:44'],['nishimuta','08:47','08:48'],['hainuzuka','08:51','08:52'],
+      ['chikugo_funagoya','08:55','08:56'],['setaka','08:58','08:59'],
+      ['minami_setaka','09:01','09:02'],['wataze','09:05','09:06'],
+      ['yoshino','09:08','09:09'],['ginsui','09:12','09:12'],['omuta','09:15','09:16'],
+      ['arao','09:20',null]
+    ])
+  };
 
   const DESTINATION_NAMES = {};
   STATIONS.forEach(function(station) { DESTINATION_NAMES[station.id] = station.name; });
