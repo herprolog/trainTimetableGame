@@ -37,7 +37,7 @@ function trains(){
   name:(r[3]||((r[2]==="rapid"?"快速":r[2]==="express"?"特急":"普通")+" "+(D.destinationNames[r[1]]||r[1]))),
   id:"daily-"+i
  }));
- if(direction==="down")D.exactTrains.forEach((tr,i)=>{
+ D.exactTrains.forEach((tr,i)=>{
   const points=tr.path.map(([station,time])=>({station:stationById.get(station),time:timeSeconds(time)})).filter(p=>p.station);
   result.push({type:tr.type,name:tr.name,id:"exact-"+i,path:points,exact:true});
  });
