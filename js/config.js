@@ -976,32 +976,9 @@ const TrainGame = window.TrainGame;
     ));
   });
 
-  const DIFFICULTIES = {
-    easy: {
-      id: 'easy',
-      name: '初級',
-      badge: '🟢 初級',
-      desc: 'JR九州の平日ダイヤを使用します。'
-    },
-    normal: {
-      id: 'normal',
-      name: '中級',
-      badge: '🟡 中級',
-      desc: 'JR九州の平日ダイヤを使用します。'
-    },
-    hard: {
-      id: 'hard',
-      name: '上級',
-      badge: '🔴 上級',
-      desc: 'JR九州の平日ダイヤを使用します。'
-    }
-  };
-
   TrainGame.CONFIG = {
     START_TIME: START_TIME,
     CYCLE_DURATION: CYCLE_DURATION,
-    currentDifficulty: 'normal',
-    DIFFICULTIES: DIFFICULTIES,
     TRAIN_TYPES: TRAIN_TYPES,
     STATIONS: STATIONS,
     TRACK_SECTIONS: TRACK_SECTIONS,
@@ -1012,20 +989,8 @@ const TrainGame = window.TrainGame;
       fullyExactServiceCount: BASE_TRAINS.filter(function(train) { return !train.estimatedIntermediateTimes; }).length,
       interpolatedServiceCount: BASE_TRAINS.filter(function(train) { return train.estimatedIntermediateTimes; }).length
     },
-    DIFFICULTY_PATTERNS: {
-      easy: BASE_TRAINS,
-      normal: BASE_TRAINS,
-      hard: BASE_TRAINS
-    },
     get BASE_CYCLE_TRAINS() {
       return BASE_TRAINS;
-    },
-    setDifficulty: function(diff) {
-      if (DIFFICULTIES[diff]) {
-        this.currentDifficulty = diff;
-        return true;
-      }
-      return false;
     },
     makeTrainId: function(pattern, cycleIndex) {
       return pattern.id + '-D' + cycleIndex;
