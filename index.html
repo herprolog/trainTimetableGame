@@ -2,446 +2,52 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>運行ダイヤグラム指令盤 - 鹿児島本線（博多〜熊本） (Train Dispatcher)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8fafc">
+  <title>鹿児島本線 博多〜八代 路線・ダイヤ</title>
+  <meta name="description" content="JR九州 鹿児島本線 博多〜八代間の路線図と平日発車時刻表。">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-
-  <!-- 上部コンパクトステータスバー -->
-  <header class="header">
-    <div class="brand-section">
-      <span style="font-size: 20px;">🚆</span>
-      <span class="brand-title">鹿児島本線（博多〜熊本） ダイヤ盤</span>
-    </div> 
-
-    <!-- 運行ステータス (最低限) -->
-    <div class="status-bar">
-      <div class="stat-item">
-        <span class="stat-label">現在時刻</span>
-        <span id="digitalClock" class="stat-value digital-clock">08:00:00</span>
-      </div>
-      <div class="stat-item">
-        <span class="stat-label">総遅延</span>
-        <span id="totalDelayDisplay" class="stat-value val-good">+0分0秒</span>
-      </div>
-      <div class="stat-item">
-        <span class="stat-label">スコア</span>
-        <span id="scoreRankDisplay" class="stat-value val-good">100点 (S)</span>
-      </div>
-      <div class="stat-item">
-        <span class="stat-label">支障</span>
-        <span id="incidentCountDisplay" class="stat-value val-good">0件</span>
-      </div>
+  <header class="site-header">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">🚆</div>
+      <div><p class="eyebrow">JR KYUSHU · KAGOSHIMA MAIN LINE</p><h1>鹿児島本線 <span>博多〜八代</span></h1></div>
     </div>
-
-    <!-- アクションコントロール (最低限) -->
-    <div class="header-actions">
-      <!-- タイムスケール -->
-      <div class="speed-controls">
-        <button class="speed-btn" data-speed="0">⏸</button>
-        <button class="speed-btn active" data-speed="1">1x</button>
-        <button class="speed-btn" data-speed="2">2x</button>
-        <button class="speed-btn" data-speed="5">5x</button>
-      </div>
-
-      <button id="btnScrollNow" class="btn btn-outline" style="border-color: #ef4444; color: #ef4444; padding: 4px 10px;" title="現在時刻へスクロール">🔴 現在時刻</button>
-      <button id="btnOpenTrainList" class="btn btn-outline" style="padding: 4px 10px;">📋 列車一覧</button>
-      <button id="btnOpenHelp" class="btn btn-outline" style="padding: 4px 10px;">ℹ️ ガイド</button>
-    </div>
+    <div class="header-meta"><span class="line-pill">福岡県〜熊本県</span><span>路線・初期ダイヤ資料</span></div>
   </header>
 
-  <!-- フルスクリーン ダイヤグラムコンテナ -->
-  <main class="diagram-container">
-    <canvas id="diagramCanvas"></canvas>
+  <main>
+    <section class="intro">
+      <div><p class="eyebrow">ROUTE OVERVIEW</p><h2>博多から八代まで</h2><p>福岡・佐賀・福岡県南部を経由し、熊本県の八代へ至る鹿児島本線の区間です。</p></div>
+      <div class="route-stats"><div><strong id="stationCount">51</strong><span>駅</span></div><div><strong>154.1</strong><span>km</span></div><div><strong>複線</strong><span>本線</span></div></div>
+    </section>
 
-    <!-- 衝突警告フローティングバナー (衝突発生時に赤色表示) -->
-    <div id="conflictAlertBanner" class="conflict-alert-banner hidden">
-      <span class="alert-icon">🚨</span>
-      <span id="conflictAlertText" class="alert-text">単線正面衝突の危険があります！スジをドラッグして交換可能駅で行き違いさせてください</span>
-    </div>
+    <section class="content-grid">
+      <section class="panel route-panel">
+        <div class="panel-heading"><div><p class="eyebrow">LINE MAP</p><h2>路線図</h2></div><span class="subtle">博多 → 八代</span></div>
+        <div class="route-summary"><span>福岡県</span><span class="route-rule"></span><span>熊本県</span></div>
+        <div id="routeMap" class="route-map" aria-label="博多から八代までの駅一覧"></div>
+      </section>
 
-    <!-- スジドラッグ確定フローティングバー (ドラッグ移動後に表示) -->
-    <div id="confirmBar" class="confirm-floating-bar hidden">
-      <div id="confirmMsg" class="confirm-text">
-        <strong>列車</strong> のスジを移動しました。
-      </div>
-      <div class="confirm-actions">
-        <button id="btnCommitShift" class="btn btn-success">✓ この変更を確定する (Enter)</button>
-        <button id="btnCancelShift" class="btn btn-outline">✕ 取消 (Esc)</button>
-      </div>
-    </div>
+      <section class="panel timetable-panel">
+        <div class="panel-heading"><div><p class="eyebrow">INITIAL TIMETABLE</p><h2>初期ダイヤ</h2></div><span class="date-pill" id="timetableDate"></span></div>
+        <p class="notice">公式時刻表で確認できる博多駅・八代駅の発車時刻を表示しています。途中駅の着発時刻は未取得のため、推定値で補完していません。</p>
+        <div class="direction-tabs" role="tablist" aria-label="方向">
+          <button class="tab active" data-direction="down" role="tab" aria-selected="true">博多発・下り</button>
+          <button class="tab" data-direction="up" role="tab" aria-selected="false">八代発・上り</button>
+        </div>
+        <div class="table-tools"><label for="filterInput">行先・種別で絞り込み</label><input id="filterInput" type="search" placeholder="例：熊本、快速、鳥栖"></div>
+        <div class="table-scroll"><table><thead><tr><th>発車</th><th>種別</th><th>行先</th></tr></thead><tbody id="timetableRows"></tbody></table></div>
+        <p id="resultCount" class="result-count"></p>
+        <div class="source-links"><strong>時刻表の出典</strong><a id="sourceLink" href="https://www.jrkyushu-timetable.jp/cgi-bin/sp/sp-tt_dep.cgi/2828302l/" target="_blank" rel="noopener">JR九州公式時刻表を開く ↗</a></div>
+      </section>
+    </section>
 
-    <!-- 右下フロート通報ログ -->
-    <div class="floating-log-panel">
-      <div class="floating-log-header">
-        <span>📢 運行速報・指令ログ</span>
-      </div>
-      <div id="eventLogList" class="log-scroll-area"></div>
-    </div>
+    <section class="data-note"><h2>データについて</h2><p>駅順・営業キロは博多〜八代の路線資料に基づきます。発車時刻はJR九州の駅別時刻表に掲載されたものを収録しています。列車の途中駅通過・停車時刻、交換・待避、運転間隔などは、この段階では追加していません。</p></section>
   </main>
-
-  <!-- トースト通知エリア -->
-  <div id="toastArea" class="toast-area"></div>
-
-  <!-- 1. スジ交点ノード編集モーダル (時刻手入力＆番線変更) -->
-  <div id="nodeModal" class="modal-backdrop hidden">
-    <div class="modal-window" style="width: 400px;">
-      <div class="modal-header">
-        <span class="modal-title">⏱️ 駅発着時刻・番線変更</span>
-        <button id="btnCloseNode" class="close-btn">&times;</button>
-      </div>
-      <div class="modal-body">
-        <div style="background: #090e1a; padding: 10px; border-radius: 6px; margin-bottom: 14px; font-size: 13px;">
-          <div>対象列車: <strong id="nodeTrainName" style="color: #38bdf8;">--</strong></div>
-          <div>対象駅: <strong id="nodeStationName" style="color: #f8fafc;">--</strong></div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">到着時刻 (HH:MM:SS)</label>
-          <input type="text" id="nodeArrInput" class="form-input" placeholder="09:15:00">
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">出発時刻 (HH:MM:SS)</label>
-          <input type="text" id="nodeDepInput" class="form-input" placeholder="09:16:00">
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">着発番線 (プラットフォーム)</label>
-          <select id="nodeTrackSelect" class="form-select"></select>
-        </div>
-
-        <div class="form-group">
-          <label class="form-checkbox-label">
-            <input type="checkbox" id="nodeHoldCheck">
-            <span>発車抑止 (HOLD) を設定する</span>
-          </label>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button id="btnSaveNode" class="btn btn-primary">✓ 変更を反映する</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 2. 駅構内配線略図ポップアップ (駅名クリック時) -->
-  <div id="yardModal" class="modal-backdrop hidden">
-    <div class="modal-window" style="width: 660px;">
-      <div class="modal-header">
-        <span id="yardStationName" class="modal-title">駅構内配線略図</span>
-        <button id="btnCloseYard" class="close-btn">&times;</button>
-      </div>
-      <div class="modal-body">
-        <canvas id="yardCanvas" width="620" height="220" style="display: block; border-radius: 6px; border: 1px solid #1e293b;"></canvas>
-        <pre id="yardInfoText" style="margin-top: 12px; font-size: 12px; color: #94a3b8; line-height: 1.5; white-space: pre-wrap;"></pre>
-      </div>
-      <div class="modal-footer">
-        <button onclick="document.getElementById('yardModal').classList.add('hidden')" class="btn btn-outline">閉じる</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 3. 在線列車一覧モーダル -->
-  <div id="trainListModal" class="modal-backdrop hidden">
-    <div class="modal-window" style="width: 640px;">
-      <div class="modal-header">
-        <span class="modal-title">📋 運行列車一覧 (鹿児島本線（博多〜熊本）)</span>
-        <button id="btnCloseTrainList" class="close-btn">&times;</button>
-      </div>
-      <div class="modal-body" style="padding: 0;">
-        <div class="train-table-wrapper">
-          <table class="train-table">
-            <thead>
-              <tr>
-                <th>列車名</th>
-                <th>種別</th>
-                <th>行先</th>
-                <th>現在地</th>
-                <th>状態</th>
-                <th>遅延</th>
-              </tr>
-            </thead>
-            <tbody id="trainTableBody"></tbody>
-          </table>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button onclick="document.getElementById('trainListModal').classList.add('hidden')" class="btn btn-outline">閉じる</button>
-      </div>
-    </div>
-  </div>
-
-  
-  <!-- 4. ゲームルール・操作ガイドモーダル -->
-  <div id="helpModal" class="modal-backdrop hidden">
-    <div class="modal-window" style="width: 680px; max-width: 95vw; max-height: 85vh; overflow-y: auto;">
-      <div class="modal-header">
-        <span class="modal-title">📖 ゲームルール・操作ガイド</span>
-        <button id="btnCloseHelp" class="close-btn">&times;</button>
-      </div>
-
-      <div class="modal-body" style="font-size: 13px; line-height: 1.8; color: #cbd5e1;">
-
-        <!-- ゲームの目的 -->
-        <h3 style="color: #38bdf8; margin: 0 0 10px;">1. ゲームの目的</h3>
-        <p style="margin-bottom: 12px;">
-          あなたは、鹿児島本線（博多〜熊本）を担当する<strong>運転指令員</strong>です。
-          列車の運行状況を監視し、突発的な遅延や列車同士の競合を解消しながら、
-          安全で円滑な運行を維持してください。
-        </p>
-        <p style="margin-bottom: 12px;">
-          列車の遅延をできるだけ抑え、事故を起こさずに運行を続けることでスコアが上昇します。
-          運行状況を見極め、必要な列車のダイヤを調整することがあなたの仕事です。
-        </p>
-
-        <div style="background: #172554; border-left: 3px solid #38bdf8; padding: 12px; border-radius: 5px; margin-bottom: 20px;">
-          <strong style="color: #93c5fd;">目指すこと</strong>
-          <ul style="margin: 6px 0 0 18px;">
-            <li>列車同士の衝突を防ぐ</li>
-            <li>単線区間で安全に行き違いを成立させる</li>
-            <li>列車の遅延をできるだけ小さくする</li>
-            <li>運休や駅の通過をできるだけ避ける</li>
-            <li>高いスコア・ランクを獲得する</li>
-          </ul>
-        </div>
-
-        <!-- 基本ルール -->
-        <h3 style="color: #38bdf8; margin: 0 0 10px;">2. 基本ルール</h3>
-
-        <h4 style="color: #facc15; margin: 8px 0 4px;">① 列車はダイヤに従って運行する</h4>
-        <p style="margin-bottom: 10px;">
-          列車は設定されたダイヤに従って自動的に走行します。
-          プレイヤーは列車を直接運転するのではなく、ダイヤを調整することで運行を管理します。
-        </p>
-
-        <h4 style="color: #facc15; margin: 8px 0 4px;">② 単線区間では行き違いが必要</h4>
-        <p style="margin-bottom: 8px;">
-          博多〜熊本間は全線複線です。上下列車はそれぞれ別の線路を走行します。
-          同じ駅間に上下の列車が同時に進入すると、正面衝突につながります。
-        </p>
-        <div style="background: #3f1d1d; border-left: 3px solid #ef4444; padding: 10px; border-radius: 5px; margin-bottom: 10px;">
-          <strong style="color: #fca5a5;">重要：単線区間のルール</strong>
-          <ul style="margin: 5px 0 0 18px;">
-            <li>上下列車を同じ駅間に同時に進入させない。</li>
-            <li>交換可能駅で対向列車を待たせる。</li>
-            <li>対向列車が駅間を抜けたことを確認してから出発させる。</li>
-          </ul>
-        </div>
-
-        <h4 style="color: #facc15; margin: 8px 0 4px;">③ 複線区間でも列車の競合に注意</h4>
-        <p style="margin-bottom: 10px;">
-          博多〜熊本間は複線区間ですが、駅の番線には使用できる列車数に限りがあります。
-          同じ番線への列車の集中や、同方向の列車同士の接近にも注意してください。
-          必要に応じて列車の時刻や番線を調整します。
-        </p>
-
-        <h4 style="color: #facc15; margin: 8px 0 4px;">④ ダイヤ変更は確定して初めて反映される</h4>
-        <p style="margin-bottom: 10px;">
-          スジをドラッグすると、変更後のダイヤが仮表示されます。
-          仮表示の段階では運行に反映されません。
-          内容を確認してから「この変更を確定する」を押してください。
-          取り消したい場合は「取消」を選択します。
-        </p>
-
-        <h4 style="color: #facc15; margin: 8px 0 4px;">⑤ 遅延は他の列車にも影響する</h4>
-        <p style="margin-bottom: 10px;">
-          突発的なトラブルによって列車に遅延が発生することがあります。
-          遅延はその列車の後続ダイヤだけでなく、折り返し列車や接続列車にも波及する場合があります。
-          一つの列車だけでなく、関連する列車の運行状況も確認してください。
-        </p>
-
-        <!-- 事故・支障 -->
-        <h3 style="color: #ef4444; margin: 20px 0 10px;">3. 事故・運行支障について</h3>
-        <p style="margin-bottom: 10px;">
-          ダイヤ上で競合が予測されると、警告が表示されます。
-          警告が出た場合は、列車が実際に進入する前にダイヤを修正してください。
-        </p>
-
-        <div style="background: #1e293b; border: 1px solid #475569; border-radius: 6px; padding: 12px; margin-bottom: 10px;">
-          <strong style="color: #fca5a5;">🚨 単線区間の正面衝突</strong>
-          <p style="margin: 4px 0 10px;">
-            上下列車が同じ単線区間に進入すると発生します。
-            交換可能駅で待ち合わせるようにダイヤを調整してください。
-          </p>
-
-          <strong style="color: #fca5a5;">🚨 追突事故</strong>
-          <p style="margin: 4px 0 10px;">
-            同方向の列車が接近しすぎると危険です。
-            後続列車の出発時刻を遅らせるなどして、列車間隔を確保してください。
-          </p>
-
-          <strong style="color: #fca5a5;">🚨 番線・閉塞の競合</strong>
-          <p style="margin: 4px 0 0;">
-            同じ番線や区間を複数の列車が同時に使用することが予測されます。
-            時刻や番線を変更して競合を解消してください。
-          </p>
-        </div>
-
-        <p style="color: #fca5a5; margin-bottom: 10px;">
-          <strong>実際に重大な衝突事故が発生すると、その時点でゲームオーバーになります。</strong>
-          警告が表示された段階で、早めに対処することが重要です。
-        </p>
-
-        <!-- スコア -->
-        <h3 style="color: #38bdf8; margin: 20px 0 10px;">4. スコアとランク</h3>
-        <p style="margin-bottom: 10px;">
-          スコアは運行の継続時間、突発遅延イベント、列車の遅延、運休などをもとに計算されます。
-        </p>
-
-        <table style="width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 12px;">
-          <thead>
-            <tr style="background: #1e293b; color: #e2e8f0;">
-              <th style="padding: 8px; text-align: left; border-bottom: 1px solid #475569;">評価項目</th>
-              <th style="padding: 8px; text-align: right; border-bottom: 1px solid #475569;">スコア</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td style="padding: 8px; border-bottom: 1px solid #334155;">事故を起こさず運行を継続</td>
-              <td style="padding: 8px; text-align: right; color: #4ade80;">+10点 / 分</td>
-            </tr>
-            <tr>
-              <td style="padding: 8px; border-bottom: 1px solid #334155;">突発遅延イベントの発生</td>
-              <td style="padding: 8px; text-align: right; color: #4ade80;">+50点 / 件</td>
-            </tr>
-            <tr>
-              <td style="padding: 8px; border-bottom: 1px solid #334155;">突発遅延の発生時間</td>
-              <td style="padding: 8px; text-align: right; color: #4ade80;">+10点 / 分</td>
-            </tr>
-            <tr>
-              <td style="padding: 8px; border-bottom: 1px solid #334155;">列車の遅延</td>
-              <td style="padding: 8px; text-align: right; color: #f87171;">-5点 / 分</td>
-            </tr>
-            <tr>
-              <td style="padding: 8px;">運休・停車駅の取り消し</td>
-              <td style="padding: 8px; text-align: right; color: #f87171;">-5点 / 駅</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <p style="margin-bottom: 8px;">獲得したスコアによってランクが決まります。</p>
-
-        <table style="width: 100%; border-collapse: collapse; margin-bottom: 12px; text-align: center; font-size: 12px;">
-          <thead>
-            <tr style="background: #1e293b;">
-              <th style="padding: 8px; border-bottom: 1px solid #475569;">ランク</th>
-              <th style="padding: 8px; border-bottom: 1px solid #475569;">必要スコア</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><td style="padding: 7px; color: #facc15; font-weight: bold;">S</td><td>800点以上</td></tr>
-            <tr><td style="padding: 7px; color: #cbd5e1; font-weight: bold;">A</td><td>500〜799点</td></tr>
-            <tr><td style="padding: 7px; color: #d97706; font-weight: bold;">B</td><td>300〜499点</td></tr>
-            <tr><td style="padding: 7px; font-weight: bold;">C</td><td>150〜299点</td></tr>
-            <tr><td style="padding: 7px; color: #f87171; font-weight: bold;">D</td><td>149点以下</td></tr>
-          </tbody>
-        </table>
-
-        <!-- 操作方法 -->
-        <h3 style="color: #38bdf8; margin: 20px 0 10px;">5. 操作方法</h3>
-
-        <h4 style="color: #facc15; margin: 8px 0 4px;">ダイヤグラムの移動・表示</h4>
-        <ul style="margin-left: 20px; margin-bottom: 12px;">
-          <li><strong>マウスホイール</strong>：駅方向（上下）にスクロール。</li>
-          <li><strong>Shift + マウスホイール / 横ホイール</strong>：時間方向（左右）にスクロール。</li>
-          <li><strong>画面下端の横スクロールバー</strong>：時間帯を移動。</li>
-          <li><strong>画面右端の縦スクロールバー</strong>：駅を移動。</li>
-          <li><strong>矢印キー（← → ↑ ↓）</strong>：ダイヤグラムをスクロール。</li>
-          <li><strong>Ctrl + ホイール</strong>：時間軸を拡大・縮小。</li>
-          <li><strong>現在時刻ボタン</strong>：現在時刻の位置へ移動。</li>
-        </ul>
-
-        <h4 style="color: #facc15; margin: 8px 0 4px;">スジ（列車線）の調整</h4>
-        <ul style="margin-left: 20px; margin-bottom: 12px;">
-          <li><strong>スジを左右にドラッグ</strong>：列車の時刻を調整。</li>
-          <li><strong>仮スジ（黄色破線）</strong>：確定前の変更内容。</li>
-          <li><strong>この変更を確定する</strong>：変更を運行に反映。</li>
-          <li><strong>取消 / Esc</strong>：仮置きした変更を取り消す。</li>
-          <li><strong>前倒し禁止</strong>：過去方向への変更はできません。</li>
-          <li><strong>出発駅以降のみ遅延</strong>：選択した駅より前の時刻は維持されます。</li>
-          <li><strong>最短停車時間30秒</strong>：停車時間を確保しながら、以降の遅延を自動調整します。</li>
-        </ul>
-
-        <h4 style="color: #facc15; margin: 8px 0 4px;">駅・列車の詳細確認</h4>
-        <ul style="margin-left: 20px; margin-bottom: 12px;">
-          <li><strong>スジと駅の交点（丸印）</strong>：到着時刻・出発時刻・番線を編集できます。</li>
-          <li><strong>発車抑止（HOLD）</strong>：指定した列車の発車を抑止します。</li>
-          <li><strong>駅名</strong>：駅構内の配線略図、番線、在線列車などを確認できます。</li>
-          <li><strong>列車一覧</strong>：運行中の列車、現在地、状態、遅延を確認できます。</li>
-        </ul>
-
-        <h4 style="color: #facc15; margin: 8px 0 4px;">時間の進行</h4>
-        <ul style="margin-left: 20px; margin-bottom: 12px;">
-          <li><strong>⏸</strong>：シミュレーションを一時停止。</li>
-          <li><strong>1x / 2x / 5x</strong>：時間の進行速度を変更。</li>
-          <li><strong>Enter</strong>：仮置きしたダイヤ変更を確定。</li>
-          <li><strong>Esc</strong>：仮置きした変更を取り消す、または開いている画面を閉じる。</li>
-        </ul>
-
-        <!-- 路線情報 -->
-        <h3 style="color: #38bdf8; margin: 20px 0 10px;">6. 路線について</h3>
-        <p style="margin-bottom: 8px;">
-          本ゲームでは、博多から熊本までの全41駅をモデルにしています。
-        </p>
-        <ul style="margin-left: 20px; margin-bottom: 12px;">
-          <li><strong>博多〜熊本（41駅）</strong>：全区間複線。上下列車は別々の線路を走行します。</li>
-        </ul>
-
-        <div style="background: #172554; border-left: 3px solid #38bdf8; padding: 12px; border-radius: 5px; margin-top: 16px;">
-          <strong style="color: #93c5fd;">運転指令のポイント</strong>
-          <p style="margin: 5px 0 0;">
-            目の前の列車だけでなく、数分先の列車の動きも確認しましょう。
-            単線区間の交換、番線の競合、遅延の波及を先読みすることが、安全で効率的な運行につながります。
-          </p>
-        </div>
-      </div>
-
-      <div class="modal-footer">
-        <button onclick="document.getElementById('helpModal').classList.add('hidden')" class="btn btn-primary">閉じる</button>
-      </div>
-    </div>
-  </div>
-
-
-  <!-- 5. 運行完了リザルトモーダル -->
-  <div id="resultModal" class="modal-backdrop hidden">
-    <div class="modal-window" style="width: 440px; text-align: center;">
-      <div class="modal-body" style="padding: 30px;">
-        <h2 style="font-size: 22px; margin-bottom: 6px;">🏁 本日の運転整理 完了</h2>
-        <p class="text-muted" style="font-size: 13px;">鹿児島本線（博多〜熊本）の全列車運行が終了しました。</p>
-        
-        <div id="finalRank" style="font-size: 58px; font-weight: 900; color: #facc15; margin: 12px 0; text-shadow: 0 0 16px rgba(250, 204, 21, 0.5);">S</div>
-        
-        <div style="background: #090e1a; padding: 14px; border-radius: 8px; margin-bottom: 20px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
-          <div>
-            <div style="font-size: 10px; color: #94a3b8;">総合スコア</div>
-            <div id="finalScore" style="font-size: 16px; font-weight: bold; color: #10b981; margin-top: 4px;">95点</div>
-          </div>
-          <div>
-            <div style="font-size: 10px; color: #94a3b8;">総遅延時間</div>
-            <div id="finalDelay" style="font-size: 16px; font-weight: bold; color: #f59e0b; margin-top: 4px;">4分</div>
-          </div>
-          <div>
-            <div style="font-size: 10px; color: #94a3b8;">インシデント</div>
-            <div id="finalIncidents" style="font-size: 16px; font-weight: bold; color: #10b981; margin-top: 4px;">0件</div>
-          </div>
-        </div>
-
-        <button id="restartBtn" class="btn btn-primary" style="padding: 10px 24px; font-size: 14px; width: 100%;">
-          🔄 ダイヤをリセットして再挑戦
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- スクリプト読み込み -->
-  <script src="js/config.js"></script>
-  <script src="js/models.js"></script>
-  <script src="js/simulation.js"></script>
-  <script src="js/renderer.js"></script>
-  <script src="js/ui.js"></script>
-  <script src="js/main.js"></script>
-
+  <footer>鹿児島本線 博多〜八代 ｜ ゲーム機能は現在未実装です</footer>
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>
