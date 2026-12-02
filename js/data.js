@@ -133,6 +133,11 @@ window.RAIL_DATA = {
       number: "3227M", type: "rapid", name: "快速 3227M", source: "https://www.jrkyushu-timetable.jp/sp/2612/0024/00248801.html?t=2828302l&d=20261202",
       path: [["hakata","09:03"],["minami_fukuoka","09:11"]]
     }
+    ,
+    {
+      number: "2131M", type: "local", name: "普通 2131M", source: "https://www.jrkyushu-timetable.jp/sp/2612/0020/00200501.html?t=2828302l&d=20261202",
+      path: [["hakata","08:27"],["takeshita","08:31"],["sasabaru","08:34"],["minami_fukuoka","08:37"]]
+    }
   ],
   kumamotoDownDepartures: [
     ["05:59", "yatsushiro", "local"],
