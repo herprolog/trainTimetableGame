@@ -42,8 +42,8 @@ window.TrainGame = window.TrainGame || {};
       // ミッション参考時刻 (4時間: エンドレス継続も可能だが参考区切り)
       this.missionEndTime = TG.CONFIG.START_TIME + 4 * 3600;
 
-      // 初期サイクル (0, 1, 2, 3 = 4時間分) を生成
-      for (let c = 0; c <= 3; c++) {
+      // 現在日と翌日の2サイクルだけ先行生成する。
+      for (let c = 0; c <= 1; c++) {
         this.spawnCycleTrains(c);
       }
       this.linkAllTrains();
@@ -160,7 +160,7 @@ window.TrainGame = window.TrainGame || {};
 
     ensureUpcomingCycles() {
       const currentCycle = Math.floor((this.currentTime - TG.CONFIG.START_TIME) / TG.CONFIG.CYCLE_DURATION);
-      const targetCycle = currentCycle + 3;
+      const targetCycle = currentCycle + 1;
       let added = false;
 
       for (let c = 0; c <= targetCycle; c++) {
