@@ -59,6 +59,19 @@ function render(){
   ctx.strokeStyle=s[4]?"#cbd5e1":"#f1f5f9";ctx.lineWidth=s[4]?1:0.5;
   ctx.beginPath();ctx.moveTo(LEFT,y);ctx.lineTo(width,y);ctx.stroke();
  });
+ // 折り返し接続：同じ編成が終着駅で方向転換すると考えられる列車同士を結ぶ
+ const trainByNumber=new Map(D.exactTrains.map(t=>[t.number,t]));
+ (D.turnbacks||[]).forEach(link=>{
+  const from=trainByNumber.get(link.from),to=trainByNumber.get(link.to);
+  if(!from||!to||!from.path.length||!to.path.length)return;
+  const station=stationById.get(link.station);if(!station)return;
+  const x1=xTime(timeSeconds(from.path[from.path.length-1][1]));
+  const x2=xTime(timeSeconds(to.path[0][1]));
+  const y=yDist(station[2]);
+  if(Math.max(x1,x2)<LEFT||Math.min(x1,x2)>width||y<0||y>height)return;
+  ctx.save();ctx.strokeStyle="#64748b";ctx.lineWidth=2;ctx.setLineDash([3,3]);
+  ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);ctx.stroke();ctx.restore();
+ });
  // train paths
  trains().forEach(train=>{
   const path=train.path;if(path.length<2)return;
