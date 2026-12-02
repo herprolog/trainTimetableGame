@@ -24,10 +24,6 @@ window.TrainGame = window.TrainGame || {};
       this.totalDelayEl = document.getElementById('totalDelayDisplay');
       this.incidentCountEl = document.getElementById('incidentCountDisplay');
       this.scoreRankEl = document.getElementById('scoreRankDisplay');
-
-      // 難易度ボタン (改善点5)
-      this.diffBtns = document.querySelectorAll('.diff-btn');
-
       // 衝突警告バナー (改善点4)
       this.conflictAlertBanner = document.getElementById('conflictAlertBanner');
       this.conflictAlertMsg = document.getElementById('conflictAlertText');
@@ -85,15 +81,6 @@ window.TrainGame = window.TrainGame || {};
     }
 
     bindEvents() {
-      // 難易度切り替え (改善点5)
-      this.diffBtns.forEach(btn => {
-        btn.addEventListener('click', () => {
-          const diff = btn.dataset.diff;
-          if (this.sim.currentDifficulty === diff) return;
-          this.diffBtns.forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          this.sim.changeDifficulty(diff);
-        });
       });
 
       // 速度コントロール
