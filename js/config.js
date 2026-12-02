@@ -128,10 +128,7 @@ const TrainGame = window.TrainGame;
   // 博多〜竹下は車両基地・留置線を含む複々線相当の線路群、
   // 南福岡〜春日は本線2線に加えて待避・構内線を持つ区間。
   const TRACK_SECTIONS = [
-    { fromId: 'hakata', toId: 'takeshita', mainTracks: 2, totalTracks: 4, upTracks: 1, downTracks: 1, additionalTracks: 2, label: '複線＋博多運転区への回送線2線' },
-    { fromId: 'takeshita', toId: 'minami_fukuoka', mainTracks: 2, totalTracks: 2, upTracks: 1, downTracks: 1, label: '複線' },
-    { fromId: 'minami_fukuoka', toId: 'kasuga', mainTracks: 3, totalTracks: 3, upTracks: 2, downTracks: 1, label: '三線（上り2線・下り1線）' },
-    { fromId: 'kasuga', toId: 'yatsushiro', mainTracks: 2, totalTracks: 2, upTracks: 1, downTracks: 1, label: '複線' }
+    { fromId: 'hakata', toId: 'kumamoto', mainTracks: 2, totalTracks: 2, upTracks: 1, downTracks: 1, label: '複線' }
   ];
 
   const TRAIN_TYPES = {
@@ -976,28 +973,52 @@ const TrainGame = window.TrainGame;
     ));
   });
 
+  // 運転対象は博多〜熊本。熊本以南の駅・列車をモデルから除外する。
+  const KUMAMOTO_INDEX = STATIONS.findIndex(function(station) { return station.id === 'kumamoto'; });
+  const ROUTE_STATIONS = STATIONS.slice(0, KUMAMOTO_INDEX + 1);
+  const ROUTE_LENGTH_KM = ROUTE_STATIONS[ROUTE_STATIONS.length - 1].distance;
+  const ROUTE_BASE_TRAINS = BASE_TRAINS.map(function(baseTrain) {
+    const routeStops = baseTrain.stops.filter(function(stop) {
+      return STATIONS.findIndex(function(station) { return station.id === stop.stationId; }) <= KUMAMOTO_INDEX;
+    });
+    if (routeStops.length < 2) return null;
+    const clipped = routeStops.length !== baseTrain.stops.length;
+    if (clipped && routeStops[routeStops.length - 1].stationId === 'kumamoto') {
+      routeStops[routeStops.length - 1] = Object.assign({}, routeStops[routeStops.length - 1], {
+        dep: 0, pass: false, origPass: false
+      });
+    }
+    return Object.assign({}, baseTrain, {
+      name: clipped ? baseTrain.name.split('→')[0] + '→熊本' : baseTrain.name,
+      stops: routeStops
+    });
+  }).filter(Boolean);
+
   TrainGame.CONFIG = {
     START_TIME: START_TIME,
     CYCLE_DURATION: CYCLE_DURATION,
     TRAIN_TYPES: TRAIN_TYPES,
-    STATIONS: STATIONS,
+    STATIONS: ROUTE_STATIONS,
+    ROUTE_LENGTH_KM: ROUTE_LENGTH_KM,
     TRACK_SECTIONS: TRACK_SECTIONS,
     TIMETABLE_META: {
       baseDate: '2026-12-02',
       revision: '2026年11月号',
-      serviceCount: BASE_TRAINS.length,
-      fullyExactServiceCount: BASE_TRAINS.filter(function(train) { return !train.estimatedIntermediateTimes; }).length,
-      interpolatedServiceCount: BASE_TRAINS.filter(function(train) { return train.estimatedIntermediateTimes; }).length
+      route: '博多〜熊本',
+      stationCount: ROUTE_STATIONS.length,
+      serviceCount: ROUTE_BASE_TRAINS.length,
+      fullyExactServiceCount: ROUTE_BASE_TRAINS.filter(function(train) { return !train.estimatedIntermediateTimes; }).length,
+      interpolatedServiceCount: ROUTE_BASE_TRAINS.filter(function(train) { return train.estimatedIntermediateTimes; }).length
     },
     get BASE_CYCLE_TRAINS() {
-      return BASE_TRAINS;
+      return ROUTE_BASE_TRAINS;
     },
     makeTrainId: function(pattern, cycleIndex) {
       return pattern.id + '-D' + cycleIndex;
     },
     generateCycleTrains: function(cycleIndex) {
       const offset = cycleIndex * CYCLE_DURATION;
-      return BASE_TRAINS.map(function(baseTrain) {
+      return ROUTE_BASE_TRAINS.map(function(baseTrain) {
         const id = baseTrain.id + '-D' + cycleIndex;
         const stops = baseTrain.stops.map(function(stop) {
           return Object.assign({}, stop, {
