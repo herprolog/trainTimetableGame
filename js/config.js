@@ -33,7 +33,7 @@ const TrainGame = window.TrainGame;
     ['tofuro_minami', '都府楼南', 12.8, 2, false],
     ['futsukaichi', '二日市', 14.2, 2, true],
     ['tenpaizan', '天拝山', 16.1, 2, false],
-    ['haruda', '原田', 19.7, 2, true],
+    ['haruda', '原田', 19.7, 5, true],
     ['keyakidai', 'けやき台', 21.7, 2, false],
     ['kiyama', '基山', 23.2, 2, false],
     ['yayoigaoka', '弥生が丘', 25.3, 2, false],
@@ -41,11 +41,11 @@ const TrainGame = window.TrainGame;
     ['tosu', '鳥栖', 28.6, 6, true],
     ['hizen_asahi', '肥前旭', 32.2, 2, false],
     ['kurume', '久留米', 35.7, 5, true],
-    ['araki', '荒木', 40.6, 2, false],
+    ['araki', '荒木', 40.6, 4, true],
     ['nishimuta', '西牟田', 44.4, 2, false],
-    ['hainuzuka', '羽犬塚', 47.9, 2, true],
+    ['hainuzuka', '羽犬塚', 47.9, 3, true],
     ['chikugo_funagoya', '筑後船小屋', 51.5, 2, false],
-    ['setaka', '瀬高', 54.0, 2, false],
+    ['setaka', '瀬高', 54.0, 3, false],
     ['minami_setaka', '南瀬高', 57.0, 2, false],
     ['wataze', '渡瀬', 60.9, 2, false],
     ['yoshino', '吉野', 63.7, 2, false],
@@ -57,7 +57,7 @@ const TrainGame = window.TrainGame;
     ['ohnoshita', '大野下', 85.9, 2, false],
     ['tamana', '玉名', 90.4, 3, true],
     ['higo_ikura', '肥後伊倉', 94.6, 2, false],
-    ['konoha', '木葉', 98.5, 2, false],
+    ['konoha', '木葉', 98.5, 3, false],
     ['tabaruzaka', '田原坂', 102.0, 2, false],
     ['ueki', '植木', 106.4, 2, true],
     ['nishisato', '西里', 110.6, 2, false],
@@ -81,19 +81,26 @@ const TrainGame = window.TrainGame;
     for (let n = 1; n <= count; n++) {
       let direction = 'both';
       if (count === 2) direction = n === 1 ? 'down' : 'up';
-      else if (count === 3) direction = n === 1 ? 'down' : n === 3 ? 'up' : 'both';
+      else if (count === 3) {
+        if (stationId === 'setaka' || stationId === 'konoha') direction = n === 1 ? 'down' : n === 2 ? 'branch' : 'up';
+        else if (stationId === 'hainuzuka') direction = n === 1 ? 'down' : 'up';
+        else direction = n === 1 ? 'down' : n === 3 ? 'up' : 'both';
+      }
+      else if (count === 4 && stationId === 'araki') direction = n <= 2 ? 'down' : 'up';
       else if (count === 5) {
         if (stationId === 'minami_fukuoka') direction = n <= 3 ? 'down' : 'up';
         else if (stationId === 'kurume') direction = n === 2 ? 'branch' : n <= 3 ? 'down' : 'up';
+        else if (stationId === 'haruda') direction = n === 1 ? 'branch' : n <= 3 ? 'down' : 'up';
         else direction = n <= 2 ? 'down' : n >= 4 ? 'up' : 'both';
       }
       else if (count >= 6 && stationId === 'kumamoto') {
         direction = n === 1 || n === 3 ? 'down' : n === 4 || n === 6 ? 'up' : 'branch';
       }
       else if (count >= 6) direction = n <= Math.floor(count / 2) ? 'down' : 'up';
+      const platformNumber = stationId === 'haruda' ? n - 1 : n;
       result.push({
-        id: stationId.toUpperCase() + '-' + n,
-        name: n + '番線',
+        id: stationId.toUpperCase() + '-' + platformNumber,
+        name: platformNumber + '番線',
         direction: direction
       });
     }
