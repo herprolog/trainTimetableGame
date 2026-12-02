@@ -22,18 +22,20 @@ function resize(){
 }
 function xTime(t){return LEFT+panX+(t-START)/3600*PX_HOUR;}
 function yDist(km){return TOP+panY+(km/154.1)*BASE_H*DIST_SCALE;}
-function clamp(){const contentHeight=TOP+BASE_H*DIST_SCALE;const minY=Math.min(0,height-contentHeight-60);panY=Math.max(minY,Math.min(30,panY));}
+function clamp(){
+ const contentHeight=TOP+BASE_H*DIST_SCALE;
+ const minY=Math.min(0,height-contentHeight-60);
+ panY=Math.max(minY,Math.min(30,panY));
+ const minPanX=width-LEFT-(END-START)/3600*PX_HOUR;
+ panX=Math.max(minPanX,Math.min(0,panX));
+}
 function trains(){
  const rows=direction==="down"?D.kumamotoDownDepartures:D.kumamotoUpDepartures;
- const visibleStart=START-panX/PX_HOUR*3600;
- const visibleEnd=START+(width-LEFT-panX)/PX_HOUR*3600;
- const firstDay=Math.floor((visibleStart-4*3600)/86400);
- const lastDay=Math.floor((visibleEnd+4*3600)/86400);
- const result=[];
- for(let day=firstDay;day<=lastDay;day++){
-  rows.forEach((r,i)=>result.push({time:timeSeconds(r[0])+day*86400,dest:r[1],type:r[2],name:(r[3]||((r[2]==="rapid"?"快速":r[2]==="express"?"特急":"普通")+" "+(D.destinationNames[r[1]]||r[1]))),id:day+"-"+i}));
- }
- 
+ const result=rows.map((r,i)=>({
+  time:timeSeconds(r[0]),dest:r[1],type:r[2],
+  name:(r[3]||((r[2]==="rapid"?"快速":r[2]==="express"?"特急":"普通")+" "+(D.destinationNames[r[1]]||r[1]))),
+  id:"daily-"+i
+ }));
  if(direction==="down")D.exactTrains.forEach((tr,i)=>{
   const points=tr.path.map(([station,time])=>({station:stationById.get(station),time:timeSeconds(time)})).filter(p=>p.station);
   result.push({type:tr.type,name:tr.name,id:"exact-"+i,path:points,exact:true});
