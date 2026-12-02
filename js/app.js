@@ -30,12 +30,96 @@ function clamp(){
  const minPanX=width-LEFT-(END-START)/3600*PX_HOUR;
  panX=Math.max(minPanX,Math.min(0,panX));
 }
-function trains(){
- return D.exactTrains.map((tr,i)=>{
-  const points=tr.path.map(([station,time])=>({station:stationById.get(station),time:timeSeconds(time)})).filter(p=>p.station);
-  return {type:tr.type,name:tr.name,id:"exact-"+i,path:points,exact:true};
+function buildSchedules(){
+ const schedules=D.exactTrains.map((tr,i)=>{
+  const raw=tr.path.map(([id,time])=>({id,time:timeSeconds(time)})).filter(p=>stationById.has(p.id));
+  const route=[];
+  if(!raw.length)return null;
+  route.push({id:raw[0].id,baseArrival:raw[0].time,baseDeparture:raw[0].time,showDot:true});
+  for(let n=1;n<raw.length;n++){
+   const prev=raw[n-1],next=raw[n],last=route[route.length-1];
+   if(prev.id===next.id){
+    last.baseDeparture=next.time;
+    last.showDot=true;
+    continue;
+   }
+   const from=stationIndex.get(prev.id),to=stationIndex.get(next.id),step=to>from?1:-1;
+   const depart=last.baseDeparture;
+   for(let k=from+step;k!==to;k+=step){
+    const a=D.stationRows[from][2],b=D.stationRows[to][2],x=D.stationRows[k][2];
+    const ratio=(x-a)/(b-a);
+    const t=depart+(next.time-depart)*ratio;
+    route.push({id:D.stationRows[k][0],baseArrival:t,baseDeparture:t,showDot:false});
+   }
+   route.push({id:next.id,baseArrival:next.time,baseDeparture:next.time,showDot:true});
+  }
+  return {type:tr.type,name:tr.name,number:tr.number,direction:tr.direction,id:"exact-"+i,route,waits:new Map(),exact:true};
+ }).filter(Boolean);
+ function recalc(s){
+  let delay=0;
+  s.route.forEach((p,i)=>{
+   p.arrival=p.baseArrival+delay;
+   p.departure=p.baseDeparture+delay;
+   const wait=s.waits.get(i)||0;
+   p.waitStart=p.departure;
+   p.waitEnd=p.departure+wait;
+   p.departure=p.waitEnd;
+   if(wait)delay+=wait;
+  });
+ }
+ schedules.forEach(recalc);
+ const buffer=30;
+ for(let iteration=0;iteration<300;iteration++){
+  let conflict=null;
+  for(let a=0;a<schedules.length&&!conflict;a++){
+   const A=schedules[a];
+   for(let b=a+1;b<schedules.length&&!conflict;b++){
+    const B=schedules[b];
+    if(A.direction===B.direction|| (A.type!=="express"&&B.type!=="express"))continue;
+    for(let k=0;k<A.route.length-1&&!conflict;k++){
+     const p=A.route[k],q=A.route[k+1],ia=stationIndex.get(p.id),ib=stationIndex.get(q.id);
+     const lo=Math.min(ia,ib),hi=Math.max(ia,ib);
+     const m=B.route.findIndex((v,j)=>j<B.route.length-1&&Math.min(stationIndex.get(v.id),stationIndex.get(B.route[j+1].id))===lo&&Math.max(stationIndex.get(v.id),stationIndex.get(B.route[j+1].id))===hi);
+     if(m<0)continue;
+     const aStart=p.departure,aEnd=q.arrival,bStart=B.route[m].departure,bEnd=B.route[m+1].arrival;
+     if(aStart<bEnd+buffer&&bStart<aEnd+buffer){
+      let target;
+      if(A.type==="express"&&B.type!=="express")target=A;
+      else if(B.type==="express"&&A.type!=="express")target=B;
+      else target=aStart>=bStart?A:B;
+      const targetIsA=target===A,segmentPos=targetIsA?k:m,otherEnd=targetIsA?bEnd:aEnd,targetStart=targetIsA?aStart:bStart;
+      let waitPos=-1;
+      for(let z=segmentPos;z>=0;z--){
+       const f=D.stationFacilities&&D.stationFacilities[target.route[z].id];
+       if(f&&f.passing){waitPos=z;break;}
+      }
+      if(waitPos<0)continue;
+      conflict={target,waitPos,delay:Math.max(1,otherEnd+buffer-targetStart)};
+     }
+    }
+   }
+  }
+  if(!conflict)break;
+  const oldWait=conflict.target.waits.get(conflict.waitPos)||0;
+  conflict.target.waits.set(conflict.waitPos,oldWait+conflict.delay);
+  schedules.forEach(recalc);
+ }
+ schedules.forEach(s=>{
+  s.path=[];
+  s.waitSegments=[];
+  s.route.forEach((p,i)=>{
+   const station=stationById.get(p.id),wait=s.waits.get(i)||0;
+   s.path.push({station,time:p.arrival,showDot:p.showDot});
+   if(p.baseDeparture>p.baseArrival)s.path.push({station,time:p.baseDeparture+(p.arrival-p.baseArrival),showDot:false});
+   if(wait){
+    s.waitSegments.push({station,start:p.waitStart,end:p.waitEnd});
+    s.path.push({station,time:p.waitEnd,showDot:false});
+   }
+  });
  });
+ return schedules;
 }
+function trains(){return buildSchedules();}
 
 function render(){
  if(!width||!height)return;
@@ -83,10 +167,19 @@ function render(){
   ctx.stroke();ctx.setLineDash([]);
   path.forEach((p,i)=>{
    const x=xTime(p.time),y=yDist(p.station[2]);
-   if(x>=LEFT-3&&x<=width+3&&y>=0&&y<=height){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,2.6,0,Math.PI*2);ctx.fill();}
+   if(p.showDot&&x>=LEFT-3&&x<=width+3&&y>=0&&y<=height){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,2.6,0,Math.PI*2);ctx.fill();}
   });
   ctx.restore();
  });
+ // 特急の一時待避は通常停車と分離し、橙色の破線で表示
+ renderedTrains.forEach(train=>(train.waitSegments||[]).forEach(wait=>{
+  const x1=xTime(wait.start),x2=xTime(wait.end),y=yDist(wait.station[2]);
+  if(Math.max(x1,x2)<LEFT||Math.min(x1,x2)>width||y<0||y>height)return;
+  ctx.save();ctx.strokeStyle="#d97706";ctx.lineWidth=3;ctx.setLineDash([5,3]);
+  ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);ctx.stroke();
+  ctx.setLineDash([]);ctx.fillStyle="#b45309";ctx.font="bold 10px sans-serif";
+  ctx.textAlign="center";ctx.textBaseline="bottom";ctx.fillText("待避",(x1+x2)/2,y-3);ctx.restore();
+ }));
  // left fixed station-name column, rendered last to cover scrolling grid
  ctx.fillStyle="#f8fafc";ctx.fillRect(0,0,LEFT,height);
  ctx.strokeStyle="#cbd5e1";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(LEFT,0);ctx.lineTo(LEFT,height);ctx.stroke();
