@@ -8,7 +8,7 @@ let width=0,height=0,dpr=1, pointerMoved=false, suppressClick=false, hintTimer=n
 const stationIndex=new Map(D.stationRows.map((s,i)=>[s[0],i]));
 const stationById=new Map(D.stationRows.map(s=>[s[0],s]));
 const colors={local:"#111827",rapid:"#1d4ed8",express:"#b91c1c"};
-function timeSeconds(t){const p=t.split(":").map(Number);let s=p[0]*3600+p[1]*60; if(s<START)s+=24*3600;return s;}
+function timeSeconds(t){const p=t.split(":").map(Number);let s=p[0]*3600+p[1]*60+(p[2]?Number(p[2]):0); if(s<START)s+=24*3600;return s;}
 function fmt(sec){const m=Math.round(sec/60),h=Math.floor(m/60),mm=m%60;return String(((h%24)+24)%24).padStart(2,"0")+":"+String(mm%60).padStart(2,"0");}
 function fmtGrid(sec){const day=Math.floor(sec/86400),time=((sec%86400)+86400)%86400;if(time===0&&day!==0)return (day>0?"+"+day:""+day)+"日 00:00";return fmt(sec);}
 function resize(){
