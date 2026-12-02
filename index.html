@@ -3,50 +3,43 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f8fafc">
-  <title>鹿児島本線 博多〜八代 路線・ダイヤ</title>
-  <meta name="description" content="JR九州 鹿児島本線 博多〜八代間の路線図と平日発車時刻表。">
+  <meta name="theme-color" content="#101827">
+  <title>鹿児島本線 博多〜八代 ダイヤグラム</title>
+  <meta name="description" content="JR九州 鹿児島本線 博多〜八代間の駅一覧と熊本駅発の平日ダイヤグラム。">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <header class="site-header">
-    <div class="brand">
-      <div class="brand-mark" aria-hidden="true">🚆</div>
-      <div><p class="eyebrow">JR KYUSHU · KAGOSHIMA MAIN LINE</p><h1>鹿児島本線 <span>博多〜八代</span></h1></div>
-    </div>
-    <div class="header-meta"><span class="line-pill">福岡県〜熊本県</span><span>路線・初期ダイヤ資料</span></div>
+    <div class="brand"><div class="brand-mark">🚆</div><div><p class="eyebrow">JR KYUSHU · KAGOSHIMA MAIN LINE</p><h1>鹿児島本線 <span>博多〜八代</span></h1></div></div>
+    <div class="header-meta"><span class="line-pill">全51駅・154.1 km</span><span>路線・初期ダイヤ</span></div>
   </header>
-
   <main>
     <section class="intro">
-      <div><p class="eyebrow">ROUTE OVERVIEW</p><h2>博多から八代まで</h2><p>福岡・佐賀・福岡県南部を経由し、熊本県の八代へ至る鹿児島本線の区間です。</p></div>
-      <div class="route-stats"><div><strong id="stationCount">51</strong><span>駅</span></div><div><strong>154.1</strong><span>km</span></div><div><strong>複線</strong><span>本線</span></div></div>
+      <div><p class="eyebrow">TRAIN DIAGRAM</p><h2>運行ダイヤグラム</h2><p>左に駅、横方向に時刻を配置したダイヤグラム形式で表示します。</p></div>
+      <div class="route-stats"><div><strong>51</strong><span>駅</span></div><div><strong>154.1</strong><span>km</span></div><div><strong>平日</strong><span>ダイヤ</span></div></div>
     </section>
-
-    <section class="content-grid">
-      <section class="panel route-panel">
-        <div class="panel-heading"><div><p class="eyebrow">LINE MAP</p><h2>路線図</h2></div><span class="subtle">博多 → 八代</span></div>
-        <div class="route-summary"><span>福岡県</span><span class="route-rule"></span><span>熊本県</span></div>
-        <div id="routeMap" class="route-map" aria-label="博多から八代までの駅一覧"></div>
-      </section>
-
-      <section class="panel timetable-panel">
-        <div class="panel-heading"><div><p class="eyebrow">INITIAL TIMETABLE</p><h2>初期ダイヤ</h2></div><span class="date-pill" id="timetableDate"></span></div>
-        <p class="notice">熊本駅を中心に、博多方面・八代方面へ向かう鹿児島本線の発車時刻を表示しています。途中駅の着発時刻は未取得のため、推定値で補完していません。</p>
-        <div class="direction-tabs" role="tablist" aria-label="方向">
+    <section class="panel diagram-panel">
+      <div class="panel-heading"><div><p class="eyebrow">KAGOSHIMA MAIN LINE</p><h2>博多〜八代 ダイヤグラム</h2></div><span class="date-pill" id="timetableDate"></span></div>
+      <div class="diagram-toolbar">
+        <div class="direction-tabs" role="tablist" aria-label="運行方向">
           <button class="tab active" data-direction="down" role="tab" aria-selected="true">熊本発・下り（八代方面）</button>
           <button class="tab" data-direction="up" role="tab" aria-selected="false">熊本発・上り（博多方面）</button>
         </div>
-        <div class="table-tools"><label for="filterInput">行先・種別で絞り込み</label><input id="filterInput" type="search" placeholder="例：熊本、快速、鳥栖"></div>
-        <div class="table-scroll"><table><thead><tr><th>発車</th><th>種別</th><th>行先</th></tr></thead><tbody id="timetableRows"></tbody></table></div>
-        <p id="resultCount" class="result-count"></p>
-        <div class="source-links"><strong>時刻表の出典</strong><a id="sourceLink" href="https://www.jrkyushu-timetable.jp/cgi-bin/sp/sp-tt_dep.cgi/2862603/" target="_blank" rel="noopener">JR九州公式時刻表を開く ↗</a></div>
-      </section>
+        <div class="legend"><span><i class="legend-dot down"></i>下り</span><span><i class="legend-dot up"></i>上り</span><span class="legend-note">点にカーソルを合わせると列車情報を表示</span></div>
+      </div>
+      <p class="notice">駅名を左側に縦並びで配置しています。現時点で取得できているのは熊本駅の発車時刻のみのため、グラフ上には熊本駅の発車点を正確な時刻で表示し、未取得の途中駅時刻を推定した線は描いていません。</p>
+      <div class="diagram-scroll" id="diagramScroll"><div id="diagramCanvas" class="diagram-canvas" role="img" aria-label="博多から八代までの駅を縦軸、時刻を横軸としたダイヤグラム"></div></div>
+      <div class="diagram-foot"><span id="resultCount"></span><span>横スクロールで時間軸を移動できます</span></div>
     </section>
-
-    <section class="data-note"><h2>データについて</h2><p>駅順・営業キロは博多〜八代の路線資料に基づきます。発車時刻はJR九州の駅別時刻表に掲載されたものを収録しています。列車の途中駅通過・停車時刻、交換・待避、運転間隔などは、この段階では追加していません。</p></section>
+    <section class="panel timetable-panel">
+      <div class="panel-heading"><div><p class="eyebrow">DEPARTURE LIST</p><h2>熊本駅 発車時刻一覧</h2></div><span class="subtle">公式時刻表収録分</span></div>
+      <div class="table-tools"><label for="filterInput">行先・種別で絞り込み</label><input id="filterInput" type="search" placeholder="例：快速、鳥栖"></div>
+      <div class="table-scroll"><table><thead><tr><th>発車</th><th>種別</th><th>行先</th></tr></thead><tbody id="timetableRows"></tbody></table></div>
+      <div class="source-links"><strong>時刻表の出典</strong><a id="sourceLink" href="https://www.jrkyushu-timetable.jp/cgi-bin/sp/sp-tt_dep.cgi/2862603/" target="_blank" rel="noopener">JR九州公式時刻表を開く ↗</a></div>
+    </section>
+    <section class="data-note"><h2>データについて</h2><p>駅順・営業キロは博多〜八代の路線資料に基づきます。発車時刻はJR九州公式時刻表に掲載された熊本駅発の列車を収録しています。途中駅の着発時刻は未取得のため、ダイヤグラム上で推定のスジを描画していません。</p></section>
   </main>
-  <footer>鹿児島本線 博多〜八代 ｜ ゲーム機能は現在未実装です</footer>
+  <footer>鹿児島本線 博多〜八代</footer>
   <script src="js/data.js"></script>
   <script src="js/app.js"></script>
 </body>
