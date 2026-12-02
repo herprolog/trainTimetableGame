@@ -21,7 +21,8 @@
     body.innerHTML=rows.map(x=>{
       const type=x[2]==="rapid"?"快速・区間快速":x[2]==="express"?"特急":"普通";
       const cls=x[2]==="rapid"?"rapid":"";
-      return '<tr><td>'+x[0]+'</td><td><span class="kind '+cls+'">'+type+'</span></td><td>'+x[1]+'</td></tr>';
+      const destination=data.destinationNames[x[1]]||x[1];
+      return '<tr><td>'+x[0]+'</td><td><span class="kind '+cls+'">'+type+'</span></td><td>'+destination+'</td></tr>';
     }).join("")||'<tr><td colspan="3">該当する列車はありません</td></tr>';
     count.textContent=rows.length+" / "+list.length+" 本を表示";
     source.href=direction==="down"?data.source.hakata:data.source.yatsushiro;
