@@ -2,7 +2,7 @@
 "use strict";
 const D=window.RAIL_DATA, canvas=document.getElementById("diagramCanvas"), ctx=canvas.getContext("2d");
 const LEFT=120, TOP=40, BASE_H=2200, START=3*3600, END=27*3600;
-let PX_HOUR=0, DEFAULT_PX_HOUR=0, DIST_SCALE=1;
+let PX_HOUR=0, DEFAULT_PX_HOUR=0, DIST_SCALE=1, DEFAULT_DIST_SCALE=1, initialized=false;
 let direction="down", panX=-2*PX_HOUR, panY=0, dragging=false, dragX=0, dragY=0, startPanX=0, startPanY=0;
 let width=0,height=0,dpr=1, pointerMoved=false, suppressClick=false, hintTimer=null;
 const stationIndex=new Map(D.stationRows.map((s,i)=>[s[0],i]));
@@ -16,6 +16,7 @@ function resize(){
  width=r.width;height=r.height;dpr=window.devicePixelRatio||1;
  DEFAULT_PX_HOUR=Math.max(100,(width-LEFT)/5);
  if(!PX_HOUR){PX_HOUR=DEFAULT_PX_HOUR;panX=0;}
+ if(!initialized){DEFAULT_DIST_SCALE=Math.max(0.2,Math.min(1,(height-TOP-36)/BASE_H));DIST_SCALE=DEFAULT_DIST_SCALE;initialized=true;}
  else if(oldDefault&&Math.abs(DEFAULT_PX_HOUR-oldDefault)>1){PX_HOUR=DEFAULT_PX_HOUR*(PX_HOUR/oldDefault);}
  canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
  updateScaleLabel();clamp();render();
@@ -24,7 +25,7 @@ function xTime(t){return LEFT+panX+(t-START)/3600*PX_HOUR;}
 function yDist(km){return TOP+panY+(km/154.1)*BASE_H*DIST_SCALE;}
 function clamp(){
  const contentHeight=TOP+BASE_H*DIST_SCALE;
- const minY=Math.min(0,height-contentHeight-60);
+ const minY=Math.min(0,height-contentHeight-8);
  panY=Math.max(minY,Math.min(30,panY));
  const minPanX=width-LEFT-(END-START)/3600*PX_HOUR;
  panX=Math.max(minPanX,Math.min(0,panX));
@@ -106,7 +107,7 @@ function render(){
   ctx.fillStyle=s[4]?"#0f172a":"#64748b";ctx.font=s[4]?"bold 11px sans-serif":"10px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(s[1],60,y);
  });
  // Scrollbars
- const trackH=height-24,thumbH=Math.max(30,height/BASE_H*trackH),scrollY=BASE_H-height;
+ const trackH=height-24,contentH=BASE_H*DIST_SCALE,scrollY=Math.max(0,TOP+contentH-height),thumbH=Math.max(30,Math.min(trackH,height/contentH*trackH));
  if(scrollY>0){const ty=10+(-panY/scrollY)*(trackH-thumbH);ctx.fillStyle="rgba(15,23,42,.16)";ctx.fillRect(width-10,10,6,trackH);ctx.fillStyle="rgba(100,116,139,.55)";ctx.fillRect(width-10,ty,6,thumbH);}
 }
 function setDirection(next){direction=next;document.querySelectorAll(".direction-btn").forEach(b=>{const active=b.dataset.direction===next;b.classList.toggle("active",active);b.classList.toggle("btn-primary",active);b.classList.toggle("btn-outline",!active);});render();}
@@ -154,13 +155,13 @@ scaleUpButton.onclick=()=>setScale(PX_HOUR*1.4);
 scaleResetButton.onclick=()=>setScale(DEFAULT_PX_HOUR);
 function setDistanceScale(next){
  const center=height/2, anchorKm=((center-TOP-panY)/(BASE_H*DIST_SCALE))*154.1;
- DIST_SCALE=Math.max(0.4,Math.min(3.5,next));
+ DIST_SCALE=Math.max(DEFAULT_DIST_SCALE*0.65,Math.min(DEFAULT_DIST_SCALE*3.5,next));
  panY=center-TOP-(anchorKm/154.1)*BASE_H*DIST_SCALE;
  updateScaleLabel();clamp();render();
 }
 document.getElementById("distanceScaleDown").onclick=()=>setDistanceScale(DIST_SCALE/1.25);
 document.getElementById("distanceScaleUp").onclick=()=>setDistanceScale(DIST_SCALE*1.25);
-document.getElementById("distanceScaleReset").onclick=()=>setDistanceScale(1);
+document.getElementById("distanceScaleReset").onclick=()=>setDistanceScale(DEFAULT_DIST_SCALE);
 
 // テンキー：4/6＝時間縮尺、2/8＝駅間隔、5＝両方を標準に戻す
 window.addEventListener("keydown",e=>{
@@ -172,7 +173,7 @@ window.addEventListener("keydown",e=>{
  else if(key==="Numpad6"){e.preventDefault();setScale(PX_HOUR*1.25);}
  else if(key==="Numpad2"){e.preventDefault();setDistanceScale(DIST_SCALE/1.25);}
  else if(key==="Numpad8"){e.preventDefault();setDistanceScale(DIST_SCALE*1.25);}
- else if(key==="Numpad5"){e.preventDefault();setScale(DEFAULT_PX_HOUR);setDistanceScale(1);}
+ else if(key==="Numpad5"){e.preventDefault();setScale(DEFAULT_PX_HOUR);setDistanceScale(DEFAULT_DIST_SCALE);}
 });
 window.addEventListener("resize",resize);
 resize();
