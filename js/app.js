@@ -2,15 +2,23 @@
 "use strict";
 const D=window.RAIL_DATA, canvas=document.getElementById("diagramCanvas"), ctx=canvas.getContext("2d");
 const LEFT=120, TOP=40, BASE_H=2200, START=3*3600, END=27*3600;
-let PX_HOUR=700;
+let PX_HOUR=0, DEFAULT_PX_HOUR=0;
 let direction="down", panX=-2*PX_HOUR, panY=0, dragging=false, dragX=0, dragY=0, startPanX=0, startPanY=0;
-let width=0,height=0,dpr=1, pointerMoved=false;
+let width=0,height=0,dpr=1, pointerMoved=false, suppressClick=false, hintTimer=null;
 const stationIndex=new Map(D.stationRows.map((s,i)=>[s[0],i]));
 const stationById=new Map(D.stationRows.map(s=>[s[0],s]));
 const colors={local:"#111827",rapid:"#1d4ed8",express:"#b91c1c"};
 function timeSeconds(t){const p=t.split(":").map(Number);let s=p[0]*3600+p[1]*60; if(s<START)s+=24*3600;return s;}
 function fmt(sec){const m=Math.round(sec/60),h=Math.floor(m/60),mm=m%60;return String(h%24).padStart(2,"0")+":"+String(mm).padStart(2,"0");}
-function resize(){const r=canvas.getBoundingClientRect();width=r.width;height=r.height;dpr=window.devicePixelRatio||1;canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);render();}
+function resize(){
+ const r=canvas.getBoundingClientRect(),oldDefault=DEFAULT_PX_HOUR;
+ width=r.width;height=r.height;dpr=window.devicePixelRatio||1;
+ DEFAULT_PX_HOUR=Math.max(100,(width-LEFT)/5);
+ if(!PX_HOUR){PX_HOUR=DEFAULT_PX_HOUR;panX=0;}
+ else if(oldDefault&&Math.abs(DEFAULT_PX_HOUR-oldDefault)>1){PX_HOUR=DEFAULT_PX_HOUR*(PX_HOUR/oldDefault);}
+ canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+ updateScaleLabel();clamp();render();
+}
 function xTime(t){return LEFT+panX+(t-START)/3600*PX_HOUR;}
 function yDist(km){return TOP+panY+(km/154.1)*BASE_H;}
 function clamp(){const minY=Math.min(0,height-BASE_H-60);panY=Math.max(minY,Math.min(30,panY));const minX=width-(END-START)/3600*PX_HOUR-LEFT;panX=Math.max(minX,Math.min(0,panX));}
@@ -97,31 +105,25 @@ canvas.addEventListener("click",e=>{
  if(x>LEFT)return;
  let nearest=null,dist=Infinity;
  D.stationRows.forEach(s=>{const d=Math.abs(y-yDist(s[2]));if(d<dist){dist=d;nearest=s;}});
- if(nearest&&dist<20)showStation(nearest);
+ if(nearest&&dist<20)showStation(nearest,y);
 });
 canvas.addEventListener("pointercancel",()=>{dragging=false;canvas.style.cursor="grab";});
-function showStation(station){
- const modal=document.getElementById("stationModal");
- document.getElementById("stationModalTitle").textContent=station[1];
- document.getElementById("stationModalBody").innerHTML=
-  '<dl class="station-detail-list">'+
-  '<div><dt>駅名</dt><dd>'+station[1]+'</dd></div>'+
-  '<div><dt>番線数</dt><dd>'+station[3]+'番線</dd></div>'+
-  '<div><dt>熊本駅からの距離</dt><dd>'+Number(station[2]).toFixed(1)+' km</dd></div>'+
-  '<div><dt>主要駅</dt><dd>'+(station[4]?'はい':'いいえ')+'</dd></div>'+
-  '</dl><p class="station-detail-note">番線数は路線データに登録されている値です。ホームの運用・番線の使用状況を示すものではありません。</p>';
- modal.classList.remove("hidden");
+function showStation(station,canvasY){
+ const hint=document.getElementById("stationHint");
+ hint.textContent=station[3]+"番線";
+ hint.style.top=Math.max(8,Math.min(height-34,canvasY-14))+"px";
+ hint.classList.add("visible");
+ if(hintTimer)clearTimeout(hintTimer);
+ hintTimer=setTimeout(()=>hint.classList.remove("visible"),1800);
 }
-function closeStation(){document.getElementById("stationModal").classList.add("hidden");}
-document.getElementById("stationModalClose").addEventListener("click",closeStation);
-document.getElementById("stationModal").addEventListener("click",e=>{if(e.target.id==="stationModal")closeStation();});
-document.addEventListener("keydown",e=>{if(e.key==="Escape")closeStation();});
+function updateScaleLabel(){
+ document.getElementById("scaleLabel").textContent=(PX_HOUR/DEFAULT_PX_HOUR).toFixed(2).replace(/0+$/,"").replace(/\\.$/,"")+"倍";
+}
 function setScale(next){
- const center=width/2, anchor=START+(center-LEFT-panX)/PX_HOUR;
- PX_HOUR=Math.max(175,Math.min(2800,next));
+ const center=LEFT+(width-LEFT)/2, anchor=START+(center-LEFT-panX)/PX_HOUR;
+ PX_HOUR=Math.max(DEFAULT_PX_HOUR*0.4,Math.min(DEFAULT_PX_HOUR*4,next));
  panX=center-LEFT-(anchor-START)/3600*PX_HOUR;
- document.getElementById("scaleLabel").textContent=(PX_HOUR/700).toFixed(2).replace(/0+$/,"").replace(/\.$/,"")+"倍";
- clamp();render();
+ updateScaleLabel();clamp();render();
 }
 // ボタンのclickを直接受け取り、縮尺変更を確実に反映
 const scaleDownButton=document.getElementById("scaleDown");
@@ -129,7 +131,7 @@ const scaleUpButton=document.getElementById("scaleUp");
 const scaleResetButton=document.getElementById("scaleReset");
 scaleDownButton.onclick=()=>setScale(PX_HOUR/1.4);
 scaleUpButton.onclick=()=>setScale(PX_HOUR*1.4);
-scaleResetButton.onclick=()=>setScale(700);
+scaleResetButton.onclick=()=>setScale(DEFAULT_PX_HOUR);
 window.addEventListener("resize",resize);
 resize();
 })();
