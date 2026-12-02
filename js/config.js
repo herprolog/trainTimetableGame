@@ -197,9 +197,19 @@ const TrainGame = window.TrainGame;
     const endIndex = STATIONS.findIndex(function(s) { return s.id === toId; });
     if (startIndex < 0 || endIndex < 0) return [];
     const step = startIndex <= endIndex ? 1 : -1;
-    const passSet = type === 'rapid'
-      ? (direction === 'down' ? RAPID_PASS_DOWN : RAPID_PASS_UP)
-      : new Set();
+    let passSet = new Set();
+    if (type === 'rapid') {
+      passSet = direction === 'down' ? RAPID_PASS_DOWN : RAPID_PASS_UP;
+    } else if (type === 'express' && direction === 'down') {
+      // 特急は鳥栖・久留米などの主要駅のみ停車する想定。
+      const endIndexForExpress = STATIONS.findIndex(function(s) { return s.id === toId; });
+      const toTosu = toId === 'tosu';
+      passSet = new Set(STATIONS.slice(1, endIndexForExpress).map(function(s) {
+        return s.id;
+      }).filter(function(id) {
+        return id !== 'tosu' || toTosu;
+      }));
+    }
     let currentTime = parseClock(departureTime);
     const stops = [];
 
@@ -305,6 +315,39 @@ const TrainGame = window.TrainGame;
     ['23:46','kurume','local'],['00:16','minami_fukuoka','local']
   ];
 
+
+  // 博多駅・鹿児島本線下り特急。鳥栖で長崎本線へ分岐する列車は鳥栖まで、
+  // 久大本線へ分岐する「ゆふ」「ゆふいんの森」は久留米までを収録。
+  const HAKATA_EXPRESS_DEPARTURES = [
+    ['06:00','tosu','express','リレーかもめ1号'],['06:32','tosu','express','リレーかもめ3号'],
+    ['07:16','tosu','express','リレーかもめ5号'],['07:28','tosu','express','みどり7号'],
+    ['07:43','kurume','express','ゆふ1号'],['07:55','tosu','express','かささぎ101号'],
+    ['08:12','tosu','express','リレーかもめ9号'],['08:39','tosu','express','みどり11号'],
+    ['08:39','tosu','express','ハウステンボス11号'],['08:54','tosu','express','リレーかもめ13号'],
+    ['09:10','tosu','express','みどり101号'],['09:17','kurume','express','ゆふいんの森1号'],
+    ['09:32','tosu','express','みどり15号'],['09:32','tosu','express','ハウステンボス15号'],
+    ['10:03','tosu','express','リレーかもめ17号'],['10:11','kurume','express','ゆふ73号'],
+    ['10:31','tosu','express','みどり19号'],['10:31','tosu','express','ハウステンボス19号'],
+    ['10:53','tosu','express','リレーかもめ21号'],['11:37','tosu','express','みどり23号'],
+    ['11:53','tosu','express','リレーかもめ25号'],['12:14','kurume','express','ゆふ3号'],
+    ['12:37','tosu','express','みどり27号'],['12:37','tosu','express','ハウステンボス27号'],
+    ['12:54','tosu','express','リレーかもめ29号'],['13:16','tosu','express','かささぎ103号'],
+    ['13:37','tosu','express','みどり31号'],['13:37','tosu','express','ハウステンボス31号'],
+    ['13:54','tosu','express','リレーかもめ33号'],['14:33','tosu','express','みどり35号'],
+    ['14:38','kurume','express','ゆふいんの森5号'],['14:54','tosu','express','リレーかもめ37号'],
+    ['15:33','tosu','express','みどり39号'],['15:55','tosu','express','リレーかもめ41号'],
+    ['16:16','tosu','express','リレーかもめ43号'],['16:34','tosu','express','みどり45号'],
+    ['17:00','tosu','express','リレーかもめ47号'],['17:16','tosu','express','かささぎ105号'],
+    ['17:32','tosu','express','みどり49号'],['18:00','tosu','express','リレーかもめ51号'],
+    ['18:11','tosu','express','みどり53号'],['18:30','kurume','express','ゆふ5号'],
+    ['18:38','tosu','express','かささぎ107号'],['19:00','tosu','express','リレーかもめ55号'],
+    ['19:12','tosu','express','みどり57号'],['19:35','tosu','express','かささぎ109号'],
+    ['20:00','tosu','express','リレーかもめ59号'],['20:32','tosu','express','みどり61号'],
+    ['21:02','tosu','express','リレーかもめ63号'],['21:32','tosu','express','みどり65号'],
+    ['22:11','tosu','express','リレーかもめ67号'],['22:35','tosu','express','みどり69号'],
+    ['23:23','tosu','express','かささぎ201号']
+  ];
+
   // 八代駅・鹿児島本線上り。肥薩おれんじ鉄道からの直通列車は八代〜新八代の区間のみ収録。
   const YATSUSHIRO_DEPARTURES = [
     ['05:07','kumamoto','local'],['05:56','kumamoto','local'],['06:13','kumamoto','local'],['06:37','kumamoto','local'],
@@ -342,7 +385,7 @@ const TrainGame = window.TrainGame;
     return {
       id: id,
       patternKey: id,
-      name: exact ? exact.trainNumber : typeName + ' ' + time + '発 ' + originName + '→' + destinationName,
+      name: exact ? exact.trainNumber : (departure[3] || (typeName + ' ' + time + '発')) + ' ' + originName + '→' + destinationName,
       type: type,
       direction: direction,
       stops: stops,
@@ -353,6 +396,9 @@ const TrainGame = window.TrainGame;
 
   const BASE_TRAINS = [];
   HAKATA_DEPARTURES.forEach(function(departure, index) {
+    BASE_TRAINS.push(makeDepartureTrain('hakata', departure, index, 'down'));
+  });
+  HAKATA_EXPRESS_DEPARTURES.forEach(function(departure, index) {
     BASE_TRAINS.push(makeDepartureTrain('hakata', departure, index, 'down'));
   });
   YATSUSHIRO_DEPARTURES.forEach(function(departure, index) {
