@@ -38,7 +38,6 @@ function trains(){
   id:"daily-"+i
  }));
  D.exactTrains.forEach((tr,i)=>{
-  if(tr.direction && tr.direction!==direction)return;
   const points=tr.path.map(([station,time])=>({station:stationById.get(station),time:timeSeconds(time)})).filter(p=>p.station);
   result.push({type:tr.type,name:tr.name,id:"exact-"+i,path:points,exact:true});
  });
