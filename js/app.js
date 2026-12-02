@@ -1,7 +1,7 @@
 (function(){
 "use strict";
 const D=window.RAIL_DATA, canvas=document.getElementById("diagramCanvas"), ctx=canvas.getContext("2d");
-const LEFT=120, TOP=40, BASE_H=2200, START=3*3600, END=27*3600;
+const LEFT=120, TOP=40, BASE_H=2200, MAX_KM=22.6, START=3*3600, END=27*3600;
 let PX_HOUR=0, DEFAULT_PX_HOUR=0, DIST_SCALE=1, DEFAULT_DIST_SCALE=1, initialized=false;
 let direction="down", panX=-2*PX_HOUR, panY=0, dragging=false, dragX=0, dragY=0, startPanX=0, startPanY=0;
 let width=0,height=0,dpr=1, pointerMoved=false, suppressClick=false, hintTimer=null;
@@ -22,7 +22,7 @@ function resize(){
  updateScaleLabel();clamp();render();
 }
 function xTime(t){return LEFT+panX+(t-START)/3600*PX_HOUR;}
-function yDist(km){return TOP+panY+(km/154.1)*BASE_H*DIST_SCALE;}
+function yDist(km){return TOP+panY+(km/MAX_KM)*BASE_H*DIST_SCALE;}
 function clamp(){
  const contentHeight=TOP+BASE_H*DIST_SCALE;
  const minY=Math.min(0,height-contentHeight-8);
@@ -45,9 +45,9 @@ function trains(){
 }
 function makePath(train){
  if(train.path)return train.path;
- const origin=stationById.get("kumamoto"), dest=stationById.get(train.dest);
+ const originId=direction==="down"?"kumamoto":"higo_ozu", origin=stationById.get(originId), dest=stationById.get(train.dest);
  if(!origin||!dest)return [];
- const oi=stationIndex.get("kumamoto"),di=stationIndex.get(train.dest);
+ const oi=stationIndex.get(originId),di=stationIndex.get(train.dest);
  const step=di>=oi?1:-1, speed=train.type==="express"?82:train.type==="rapid"?66:56;
  const path=[{station:origin,time:train.time}]; let t=train.time;
  for(let i=oi+step;step>0?i<=di:i>=di;i+=step){
@@ -99,7 +99,7 @@ function render(){
  // left fixed station-name column, rendered last to cover scrolling grid
  ctx.fillStyle="#f8fafc";ctx.fillRect(0,0,LEFT,height);
  ctx.strokeStyle="#cbd5e1";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(LEFT,0);ctx.lineTo(LEFT,height);ctx.stroke();
- ctx.fillStyle="#0284c7";const topY=yDist(0),bottomY=yDist(154.1);ctx.fillRect(112,Math.max(0,topY),6,Math.max(0,Math.min(height,bottomY)-Math.max(0,topY)));
+ ctx.fillStyle="#0284c7";const topY=yDist(0),bottomY=yDist(MAX_KM);ctx.fillRect(112,Math.max(0,topY),6,Math.max(0,Math.min(height,bottomY)-Math.max(0,topY)));
  ctx.font="9px sans-serif";ctx.textAlign="left";ctx.fillStyle="#0369a1";ctx.fillText("║ 複線区間",6,22);
  D.stationRows.forEach(s=>{
   const y=yDist(s[2]);if(y<10||y>height-20)return;
@@ -130,7 +130,7 @@ canvas.addEventListener("click",e=>{
 canvas.addEventListener("pointercancel",()=>{dragging=false;canvas.style.cursor="grab";});
 function showStation(station,canvasY){
  const hint=document.getElementById("stationHint");
- hint.textContent=station[3]+"番線";
+ hint.textContent=station[3] ? station[3]+"番線" : "番線数未設定";
  hint.style.top=Math.max(8,Math.min(height-34,canvasY-14))+"px";
  hint.classList.add("visible");
  if(hintTimer)clearTimeout(hintTimer);
