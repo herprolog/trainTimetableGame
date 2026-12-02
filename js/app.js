@@ -87,16 +87,17 @@ document.querySelectorAll(".direction-btn").forEach(b=>b.addEventListener("click
 canvas.addEventListener("wheel",e=>{e.preventDefault();if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))panX-=e.deltaY||e.deltaX;else panY-=e.deltaY;clamp();render();},{passive:false});
 canvas.addEventListener("pointerdown",e=>{dragging=true;pointerMoved=false;dragX=e.clientX;dragY=e.clientY;startPanX=panX;startPanY=panY;canvas.setPointerCapture(e.pointerId);canvas.style.cursor="grabbing";});
 canvas.addEventListener("pointermove",e=>{if(!dragging)return;if(Math.abs(e.clientX-dragX)>4||Math.abs(e.clientY-dragY)>4)pointerMoved=true;panX=startPanX+(e.clientX-dragX);panY=startPanY+(e.clientY-dragY);clamp();render();});
-canvas.addEventListener("pointerup",e=>{
- if(dragging&&!pointerMoved){
-  const rect=canvas.getBoundingClientRect(), y=e.clientY-rect.top;
-  if(e.clientX-rect.left<LEFT){
-   let nearest=null,dist=Infinity;
-   D.stationRows.forEach(s=>{const d=Math.abs(y-yDist(s[2]));if(d<dist){dist=d;nearest=s;}});
-   if(nearest&&dist<12)showStation(nearest);
-  }
- }
+canvas.addEventListener("pointerup",()=>{
  dragging=false;canvas.style.cursor="grab";
+});
+// 駅名の選択はドラッグ処理と分離し、通常のclickイベントで判定する
+canvas.addEventListener("click",e=>{
+ const rect=canvas.getBoundingClientRect();
+ const x=e.clientX-rect.left, y=e.clientY-rect.top;
+ if(x>LEFT)return;
+ let nearest=null,dist=Infinity;
+ D.stationRows.forEach(s=>{const d=Math.abs(y-yDist(s[2]));if(d<dist){dist=d;nearest=s;}});
+ if(nearest&&dist<20)showStation(nearest);
 });
 canvas.addEventListener("pointercancel",()=>{dragging=false;canvas.style.cursor="grab";});
 function showStation(station){
@@ -122,9 +123,13 @@ function setScale(next){
  document.getElementById("scaleLabel").textContent=(PX_HOUR/700).toFixed(2).replace(/0+$/,"").replace(/\.$/,"")+"倍";
  clamp();render();
 }
-document.getElementById("scaleDown").addEventListener("click",()=>setScale(PX_HOUR/1.4));
-document.getElementById("scaleUp").addEventListener("click",()=>setScale(PX_HOUR*1.4));
-document.getElementById("scaleReset").addEventListener("click",()=>setScale(700));
+// ボタンのclickを直接受け取り、縮尺変更を確実に反映
+const scaleDownButton=document.getElementById("scaleDown");
+const scaleUpButton=document.getElementById("scaleUp");
+const scaleResetButton=document.getElementById("scaleReset");
+scaleDownButton.onclick=()=>setScale(PX_HOUR/1.4);
+scaleUpButton.onclick=()=>setScale(PX_HOUR*1.4);
+scaleResetButton.onclick=()=>setScale(700);
 window.addEventListener("resize",resize);
 resize();
 })();
