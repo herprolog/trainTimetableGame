@@ -98,10 +98,12 @@ const TrainGame = window.TrainGame;
       }
       else if (count >= 6) direction = n <= Math.floor(count / 2) ? 'down' : 'up';
       const platformNumber = stationId === 'haruda' ? n - 1 : n;
+      const unused = (stationId === 'setaka' || stationId === 'konoha') && platformNumber === 2;
       result.push({
         id: stationId.toUpperCase() + '-' + platformNumber,
         name: platformNumber + '番線',
-        direction: direction
+        direction: direction,
+        status: unused ? 'unused' : direction === 'branch' ? 'branch' : 'active'
       });
     }
     return result;
