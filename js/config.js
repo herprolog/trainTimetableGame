@@ -539,6 +539,40 @@ const TrainGame = window.TrainGame;
     ['22:54','omuta','local']
   ];
 
+  // 熊本駅・鹿児島本線下り（八代方面）。三角線直通は宇土までを収録。
+  const KUMAMOTO_DOWN_DEPARTURES = [
+    ['05:59','yatsushiro','local'],['06:17','uto','local'],['06:30','yatsushiro','local'],
+    ['06:44','yatsushiro','local'],['07:12','yatsushiro','local'],['07:19','uto','local'],
+    ['07:27','arisa','local'],['07:42','yatsushiro','local'],['08:01','yatsushiro','local'],
+    ['08:04','uto','local'],['08:27','yatsushiro','local'],['08:48','yatsushiro','local'],
+    ['08:58','uto','local'],['09:06','yatsushiro','local'],['09:39','yatsushiro','local'],
+    ['09:55','uto','local'],['10:14','yatsushiro','local'],['10:41','yatsushiro','local'],
+    ['11:09','yatsushiro','local'],['11:30','uto','local'],['11:40','yatsushiro','local'],
+    ['12:14','yatsushiro','local'],['12:33','yatsushiro','local'],['12:39','uto','local'],
+    ['12:56','yatsushiro','local'],['13:29','yatsushiro','local'],['13:38','uto','local'],
+    ['13:59','yatsushiro','local'],['14:27','yatsushiro','local'],['14:54','yatsushiro','local'],
+    ['15:05','uto','local'],['15:33','yatsushiro','local'],['15:57','yatsushiro','local'],
+    ['16:06','uto','local'],['16:22','yatsushiro','local'],['16:47','yatsushiro','local'],
+    ['17:06','uto','local'],['17:11','yatsushiro','local'],['17:31','yatsushiro','local'],
+    ['17:50','yatsushiro','local'],['18:10','yatsushiro','local'],['18:23','yatsushiro','local'],
+    ['18:26','uto','local'],['18:44','yatsushiro','local'],['19:04','yatsushiro','local'],
+    ['19:22','yatsushiro','local'],['19:25','uto','local'],['19:43','yatsushiro','local'],
+    ['19:57','yatsushiro','local'],['20:21','yatsushiro','local'],['20:29','uto','local'],
+    ['20:46','yatsushiro','local'],['21:22','yatsushiro','local'],['21:31','uto','local'],
+    ['22:00','yatsushiro','local'],['22:32','yatsushiro','local'],['22:56','uto','local'],
+    ['23:16','yatsushiro','local'],['23:42','yatsushiro','local']
+  ];
+
+  // 熊本駅始発・途中始発の上り列車。八代発列車との重複が確認できた便は除外。
+  const KUMAMOTO_UP_DEPARTURES = [
+    ['05:27','omuta','local'],['05:54','omuta','local'],['06:24','omuta','local'],
+    ['06:54','ginsui','local'],['07:11','nagasu','local'],['07:49','ueki','local'],
+    ['08:30','tosu','local'],['09:10','omuta','local'],['12:14','tamana','local'],
+    ['15:23','tosu','local'],['15:58','hakata','rapid'],['19:04','ginsui','local'],
+    ['19:26','ginsui','local'],['20:43','tosu','local'],['21:23','tamana','local'],
+    ['21:51','hakata','local']
+  ];
+
   const DESTINATION_NAMES = {};
   STATIONS.forEach(function(station) { DESTINATION_NAMES[station.id] = station.name; });
 
@@ -547,7 +581,8 @@ const TrainGame = window.TrainGame;
     const destinationId = departure[1];
     const type = departure[2];
     const exact = EXACT_BY_ORIGIN_TIME[originId + '|' + time] || null;
-    const id = exact ? exact.trainNumber : (originId === 'hakata' ? 'H-' : 'Y-') + time.replace(':','') + '-' + (index + 1);
+    const prefix = originId === 'hakata' ? 'H-' : originId === 'yatsushiro' ? 'Y-' : 'K-';
+    const id = exact ? exact.trainNumber : prefix + time.replace(':','') + '-' + (index + 1);
     const stops = exact
       ? exact.stops
       : buildEstimatedStops(originId, destinationId, direction, type, time);
@@ -575,6 +610,12 @@ const TrainGame = window.TrainGame;
   });
   YATSUSHIRO_DEPARTURES.forEach(function(departure, index) {
     BASE_TRAINS.push(makeDepartureTrain('yatsushiro', departure, index, 'up'));
+  });
+  KUMAMOTO_DOWN_DEPARTURES.forEach(function(departure, index) {
+    BASE_TRAINS.push(makeDepartureTrain('kumamoto', departure, index, 'down'));
+  });
+  KUMAMOTO_UP_DEPARTURES.forEach(function(departure, index) {
+    BASE_TRAINS.push(makeDepartureTrain('kumamoto', departure, index, 'up'));
   });
 
   const DIFFICULTIES = {
