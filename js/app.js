@@ -142,9 +142,9 @@ function updateScaleLabel(){
  document.getElementById("distanceScaleLabel").textContent=DIST_SCALE.toFixed(2).replace(/0+$/,"").replace(/\\.$/,"")+"倍";
 }
 function setScale(next){
- const center=LEFT+(width-LEFT)/2, anchor=START+(center-LEFT-panX)/PX_HOUR;
+ const center=LEFT+(width-LEFT)/2, anchor=START+((center-LEFT-panX)/PX_HOUR)*3600;
  PX_HOUR=Math.max(DEFAULT_PX_HOUR*0.4,Math.min(DEFAULT_PX_HOUR*4,next));
- panX=center-LEFT-(anchor-START)/3600*PX_HOUR;
+ panX=center-LEFT-((anchor-START)/3600)*PX_HOUR;
  updateScaleLabel();clamp();render();
 }
 // ボタンのclickを直接受け取り、縮尺変更を確実に反映
