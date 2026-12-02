@@ -81,8 +81,6 @@ window.TrainGame = window.TrainGame || {};
     }
 
     bindEvents() {
-      });
-
       // 速度コントロール
       this.speedBtns.forEach(btn => {
         btn.addEventListener('click', () => {
