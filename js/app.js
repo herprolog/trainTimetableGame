@@ -118,6 +118,7 @@ function showStation(station,canvasY){
 }
 function updateScaleLabel(){
  document.getElementById("scaleLabel").textContent=(PX_HOUR/DEFAULT_PX_HOUR).toFixed(2).replace(/0+$/,"").replace(/\\.$/,"")+"倍";
+ document.getElementById("distanceScaleLabel").textContent=DIST_SCALE.toFixed(2).replace(/0+$/,"").replace(/\\.$/,"")+"倍";
 }
 function setScale(next){
  const center=LEFT+(width-LEFT)/2, anchor=START+(center-LEFT-panX)/PX_HOUR;
