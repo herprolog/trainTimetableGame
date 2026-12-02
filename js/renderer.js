@@ -781,20 +781,25 @@ window.TrainGame = window.TrainGame || {};
 
     // --- インタラクション (マウス・ズーム・縦横スクロール・ドラッグ) ---
     initInteractions() {
-      // マウスホイール (縦スクロール & 横スクロール)
-      this.canvas.addEventListener('wheel', (e) => {
+      // ダイヤ領域全体でホイール操作を受け付ける（ログパネル上でも有効）
+      const wheelTarget = this.canvas.parentElement || this.canvas;
+      wheelTarget.addEventListener('wheel', (e) => {
+        if (e.target.closest && e.target.closest('.modal-backdrop')) return;
         e.preventDefault();
 
-        if (e.ctrlKey || e.metaKey) {
-          const factor = e.deltaY < 0 ? 1.15 : 0.85;
-          this.zoomX = Math.max(0.6, Math.min(4.0, this.zoomX * factor));
-        } else if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
-          const dx = e.deltaX !== 0 ? e.deltaX : e.deltaY;
-          this.panX -= dx * 1.1;
-        } else {
-          this.panY -= e.deltaY * 0.85;
-        }
+        // マウス・タッチパッド双方で扱いやすいよう deltaMode を統一
+        const unit = e.deltaMode === 1 ? 16 : (e.deltaMode === 2 ? this.height : 1);
+        const dx = e.deltaX * unit;
+        const dy = e.deltaY * unit;
 
+        if (e.ctrlKey || e.metaKey) {
+          const factor = dy < 0 ? 1.15 : 0.87;
+          this.zoomX = Math.max(0.6, Math.min(4.0, this.zoomX * factor));
+        } else if (e.shiftKey || Math.abs(dx) > Math.abs(dy)) {
+          this.panX -= (dx !== 0 ? dx : dy) * 1.15;
+        } else {
+          this.panY -= dy * 1.15;
+        }
         this.clampPan();
       }, { passive: false });
 
@@ -825,6 +830,18 @@ window.TrainGame = window.TrainGame || {};
 
         // 1. 縦スクロールバー
         if (mx >= this.width - 20) {
+          const baseH = this.getBaseHeight();
+          const trackTop = 10;
+          const trackHeight = this.height - 24;
+          const thumbHeight = Math.max(30, (this.height / baseH) * trackHeight);
+          const scrollable = Math.max(0, baseH - this.height);
+          const thumbTravel = Math.max(1, trackHeight - thumbHeight);
+          const thumbTop = trackTop + (-this.panY / Math.max(1, scrollable + 60)) * thumbTravel;
+          if (my < thumbTop || my > thumbTop + thumbHeight) {
+            const targetTop = Math.max(trackTop, Math.min(trackTop + thumbTravel, my - thumbHeight / 2));
+            this.panY = -(targetTop - trackTop) / thumbTravel * (scrollable + 60);
+            this.clampPan();
+          }
           this.isDraggingVScrollBar = true;
           this.vScrollBarDragStartY = my;
           this.vScrollBarDragStartPanY = this.panY;
@@ -833,6 +850,20 @@ window.TrainGame = window.TrainGame || {};
 
         // 2. 横スクロールバー
         if (my >= this.height - 16 && mx >= 120) {
+          const maxHours = Math.max(12, (this.sim.currentTime - TG.CONFIG.START_TIME) / 3600 + 6);
+          const totalWidth = maxHours * this.getPxPerHour();
+          const visibleWidth = this.width - 120;
+          const trackLeft = 124;
+          const trackWidth = this.width - trackLeft - 16;
+          const thumbWidth = Math.max(40, (visibleWidth / totalWidth) * trackWidth);
+          const scrollable = Math.max(0, totalWidth - visibleWidth);
+          const thumbTravel = Math.max(1, trackWidth - thumbWidth);
+          const thumbLeft = trackLeft + (-this.panX / Math.max(1, scrollable + 40)) * thumbTravel;
+          if (mx < thumbLeft || mx > thumbLeft + thumbWidth) {
+            const targetLeft = Math.max(trackLeft, Math.min(trackLeft + thumbTravel, mx - thumbWidth / 2));
+            this.panX = -(targetLeft - trackLeft) / thumbTravel * (scrollable + 40);
+            this.clampPan();
+          }
           this.isDraggingHScrollBar = true;
           this.hScrollBarDragStartX = mx;
           this.hScrollBarDragStartPanX = this.panX;
