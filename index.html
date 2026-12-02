@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>運行ダイヤグラム指令盤 - 東海道・伊豆線 (Train Dispatcher)</title>
+  <title>運行ダイヤグラム指令盤 - 鹿児島本線（博多〜熊本） (Train Dispatcher)</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
   <header class="header">
     <div class="brand-section">
       <span style="font-size: 20px;">🚆</span>
-      <span class="brand-title">東海道・伊豆線 ダイヤ盤</span>
+      <span class="brand-title">鹿児島本線（博多〜熊本） ダイヤ盤</span>
     </div> 
 
     <!-- 運行ステータス (最低限) -->
@@ -146,7 +146,7 @@
   <div id="trainListModal" class="modal-backdrop hidden">
     <div class="modal-window" style="width: 640px;">
       <div class="modal-header">
-        <span class="modal-title">📋 運行列車一覧 (東海道・伊豆線)</span>
+        <span class="modal-title">📋 運行列車一覧 (鹿児島本線（博多〜熊本）)</span>
         <button id="btnCloseTrainList" class="close-btn">&times;</button>
       </div>
       <div class="modal-body" style="padding: 0;">
@@ -186,7 +186,7 @@
         <!-- ゲームの目的 -->
         <h3 style="color: #38bdf8; margin: 0 0 10px;">1. ゲームの目的</h3>
         <p style="margin-bottom: 12px;">
-          あなたは、東海道本線・伊東線・伊豆急行線を担当する<strong>運転指令員</strong>です。
+          あなたは、鹿児島本線（博多〜熊本）を担当する<strong>運転指令員</strong>です。
           列車の運行状況を監視し、突発的な遅延や列車同士の競合を解消しながら、
           安全で円滑な運行を維持してください。
         </p>
@@ -217,7 +217,7 @@
 
         <h4 style="color: #facc15; margin: 8px 0 4px;">② 単線区間では行き違いが必要</h4>
         <p style="margin-bottom: 8px;">
-          熱海以南は、上下列車が同じ線路を使用する単線区間です。
+          博多〜熊本間は全線複線です。上下列車はそれぞれ別の線路を走行します。
           同じ駅間に上下の列車が同時に進入すると、正面衝突につながります。
         </p>
         <div style="background: #3f1d1d; border-left: 3px solid #ef4444; padding: 10px; border-radius: 5px; margin-bottom: 10px;">
@@ -231,7 +231,7 @@
 
         <h4 style="color: #facc15; margin: 8px 0 4px;">③ 複線区間でも列車の競合に注意</h4>
         <p style="margin-bottom: 10px;">
-          東京〜熱海は複線区間ですが、駅の番線には使用できる列車数に限りがあります。
+          博多〜熊本間は複線区間ですが、駅の番線には使用できる列車数に限りがあります。
           同じ番線への列車の集中や、同方向の列車同士の接近にも注意してください。
           必要に応じて列車の時刻や番線を調整します。
         </p>
@@ -382,11 +382,11 @@
         <!-- 路線情報 -->
         <h3 style="color: #38bdf8; margin: 20px 0 10px;">6. 路線について</h3>
         <p style="margin-bottom: 8px;">
-          本ゲームでは、東京から伊豆急下田までの全41駅をモデルにしています。
+          本ゲームでは、博多から熊本までの全41駅をモデルにしています。
         </p>
         <ul style="margin-left: 20px; margin-bottom: 12px;">
-          <li><strong>東京〜熱海（21駅）</strong>：複線区間。上下線が分かれています。</li>
-          <li><strong>熱海〜伊豆急下田（20駅）</strong>：単線区間。上下列車の行き違いが必要です。</li>
+          <li><strong>博多〜熊本（41駅）</strong>：複線区間。上下線が分かれています。</li>
+          <li><strong>（対象外）</strong>：単線区間。上下列車の行き違いが必要です。</li>
         </ul>
 
         <div style="background: #172554; border-left: 3px solid #38bdf8; padding: 12px; border-radius: 5px; margin-top: 16px;">
@@ -410,7 +410,7 @@
     <div class="modal-window" style="width: 440px; text-align: center;">
       <div class="modal-body" style="padding: 30px;">
         <h2 style="font-size: 22px; margin-bottom: 6px;">🏁 本日の運転整理 完了</h2>
-        <p class="text-muted" style="font-size: 13px;">東海道・伊豆線の全列車運行が終了しました。</p>
+        <p class="text-muted" style="font-size: 13px;">鹿児島本線（博多〜熊本）の全列車運行が終了しました。</p>
         
         <div id="finalRank" style="font-size: 58px; font-weight: 900; color: #facc15; margin: 12px 0; text-shadow: 0 0 16px rgba(250, 204, 21, 0.5);">S</div>
         
