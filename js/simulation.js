@@ -1,5 +1,5 @@
 /**
- * simulation.js - 41駅・単線複線ハイブリッド運行シミュレーション
+ * simulation.js - 博多〜熊本・複線運行シミュレーション
  * 衝突検知・折り返し/接続伝播・現在時刻突発遅延・スコア算出・複数スジ仮調整確定
  */
 window.TrainGame = window.TrainGame || {};
@@ -37,6 +37,7 @@ window.TrainGame = window.TrainGame || {};
       // 衝突・支障検知リスト
       this.conflicts = [];
       this.lastConflictCount = 0;
+      this.lastConflictScanTime = this.currentTime - 3;
 
       // ミッション参考時刻 (4時間: エンドレス継続も可能だが参考区切り)
       this.missionEndTime = TG.CONFIG.START_TIME + 4 * 3600;
@@ -301,10 +302,24 @@ window.TrainGame = window.TrainGame || {};
 
     detectConflicts() {
       const conflicts = [];
-      const activeTrains = this.trains.filter(t => !t.isFinished() && !t.isFullyCancelled());
+      const conflictLookAhead = 3 * 3600;
+      const activeTrains = this.trains.filter(t => {
+        if (t.isFinished() || t.isFullyCancelled()) return false;
+        const stops = t.getEffectiveStops();
+        const first = stops.find(stop => !stop.cancelled);
+        let last = null;
+        for (let i = stops.length - 1; i >= 0; i--) {
+          if (!stops[i].cancelled) { last = stops[i]; break; }
+        }
+        if (!first || !last) return false;
+        const startTime = first.dep > 0 ? first.dep : first.arr;
+        const endTime = last.arr > 0 ? last.arr : last.dep;
+        return endTime >= this.currentTime - 300 &&
+          startTime <= this.currentTime + conflictLookAhead;
+      });
 
       // 1. 単線区間の物理ブロック正面衝突チェック (熱海 index 20 〜 下田 index 40)
-      const singleStations = TG.CONFIG.STATIONS.slice(20);
+      const singleStations = TG.CONFIG.STATIONS.filter(st => TG.isSingleTrackDistance(st.distance));
 
       for (let sIdx = 0; sIdx < singleStations.length - 1; sIdx++) {
         const stA = singleStations[sIdx];
@@ -346,110 +361,102 @@ window.TrainGame = window.TrainGame || {};
         });
       }
 
-      // 2. 同一方向の追突・追い抜き違反チェック
-      for (let i = 0; i < activeTrains.length; i++) {
-        const tA = activeTrains[i];
-        const stopsA = tA.getEffectiveStops();
+      // 2. 同一区間を走る同方向列車だけを比較（全列車×全駅間の総当たりを廃止）
+      const segmentGroups = new Map();
+      activeTrains.forEach(train => {
+        const stops = train.getEffectiveStops();
+        for (let i = 0; i < stops.length - 1; i++) {
+          const from = stops[i];
+          const to = stops[i + 1];
+          if (from.cancelled || to.cancelled) continue;
+          const key = train.direction + ':' + from.stationId + '>' + to.stationId;
+          if (!segmentGroups.has(key)) segmentGroups.set(key, []);
+          segmentGroups.get(key).push({
+            train: train, stopIdx: i, fromId: from.stationId, toId: to.stationId,
+            dep: from.dep > 0 ? from.dep : from.arr,
+            arr: to.arr > 0 ? to.arr : to.dep
+          });
+        }
+      });
 
-        for (let j = i + 1; j < activeTrains.length; j++) {
-          const tB = activeTrains[j];
-          if (tA.direction !== tB.direction) continue;
-          const stopsB = tB.getEffectiveStops();
-
-          for (let sa = 0; sa < stopsA.length - 1; sa++) {
-            const a1 = stopsA[sa];
-            const a2 = stopsA[sa + 1];
-            if (a1.cancelled || a2.cancelled) continue;
-
-            for (let sb = 0; sb < stopsB.length - 1; sb++) {
-              const b1 = stopsB[sb];
-              const b2 = stopsB[sb + 1];
-              if (b1.cancelled || b2.cancelled) continue;
-
-              if (a1.stationId === b1.stationId && a2.stationId === b2.stationId) {
-                const depA = a1.dep > 0 ? a1.dep : a1.arr;
-                const arrA = a2.arr > 0 ? a2.arr : a2.dep;
-                const depB = b1.dep > 0 ? b1.dep : b1.arr;
-                const arrB = b2.arr > 0 ? b2.arr : b2.dep;
-
-                const isOvertake = (depA < depB && arrA > arrB) || (depA > depB && arrA < arrB);
-                const isTooClose = Math.abs(arrA - arrB) < 20 || Math.abs(depA - depB) < 20;
-
-                if (isOvertake || isTooClose) {
-                  const st1 = TG.getStation(a1.stationId);
-                  const st2 = TG.getStation(a2.stationId);
-                  conflicts.push({
-                    type: 'rear_end',
-                    severity: 'warning',
-                    title: `駅間追突・異常接近警告: ${st1.name}〜${st2.name}間`,
-                    desc: `${tA.name} と ${tB.name} が同一区間で追い越し・異常接近！`,
-                    trainAId: tA.id,
-                    trainBId: tB.id,
-                    trainAName: tA.name,
-                    trainBName: tB.name,
-                    stationAId: a1.stationId,
-                    stationBId: a2.stationId,
-                    time: (Math.max(depA, depB) + Math.min(arrA, arrB)) / 2,
-                    dist: (st1.distance + st2.distance) / 2,
-                    segmentA: { trainId: tA.id, stopIdx: sa },
-                    segmentB: { trainId: tB.id, stopIdx: sb }
-                  });
-                }
-              }
-            }
+      segmentGroups.forEach(records => {
+        if (records.length < 2) return;
+        records.sort((a, b) => a.dep - b.dep);
+        const st1 = TG.getStation(records[0].fromId);
+        const st2 = TG.getStation(records[0].toId);
+        if (!st1 || !st2) return;
+        for (let i = 0; i < records.length - 1; i++) {
+          const a = records[i];
+          for (let j = i + 1; j < records.length; j++) {
+            const b = records[j];
+            if (b.dep > a.arr && b.dep - a.dep > 1800) break;
+            const isOvertake = a.arr > b.arr;
+            const isTooClose = Math.abs(a.arr - b.arr) < 20 || Math.abs(a.dep - b.dep) < 20;
+            if (!isOvertake && !isTooClose) continue;
+            conflicts.push({
+              type: 'rear_end', severity: 'warning',
+              title: '駅間追突・異常接近警告: ' + st1.name + '〜' + st2.name + '間',
+              desc: a.train.name + ' と ' + b.train.name + ' が同一区間で追い越し・異常接近！',
+              trainAId: a.train.id, trainBId: b.train.id,
+              trainAName: a.train.name, trainBName: b.train.name,
+              stationAId: a.fromId, stationBId: a.toId,
+              time: (Math.max(a.dep, b.dep) + Math.min(a.arr, b.arr)) / 2,
+              dist: (st1.distance + st2.distance) / 2,
+              segmentA: { trainId: a.train.id, stopIdx: a.stopIdx },
+              segmentB: { trainId: b.train.id, stopIdx: b.stopIdx }
+            });
           }
         }
-      }
+      });
 
-      // 3. 駅番線重複 (同一駅・同一番線に2列車滞留)
-      TG.CONFIG.STATIONS.forEach(st => {
-        st.platforms.forEach(plat => {
-          const occs = [];
-          activeTrains.forEach(t => {
-            const effStops = t.getEffectiveStops();
-            const activeStops = effStops.filter(s => !s.cancelled);
-            effStops.forEach((s, idx) => {
-              if (s.cancelled) return;
-              if (s.stationId === st.id && t.getTargetTrack(st.id) === plat.id) {
-                const isFirst = activeStops.length > 0 && activeStops[0].stationId === st.id;
-                const isLast = activeStops.length > 0 && activeStops[activeStops.length - 1].stationId === st.id;
-                const arr = s.arr > 0 ? s.arr : s.dep;
-                const dep = s.dep > 0 ? s.dep : s.arr;
-                const start = isFirst ? arr - 60 : arr - 15;
-                const end = isLast ? dep + 60 : dep + 15;
-                occs.push({ train: t, stopIdx: idx, start, end });
-              }
-            });
+      // 3. 駅番線重複（列車を一度だけ走査して番線別に集約）
+      const platformOccupancies = new Map();
+      activeTrains.forEach(train => {
+        const effectiveStops = train.getEffectiveStops();
+        const activeStops = effectiveStops.filter(stop => !stop.cancelled);
+        const firstId = activeStops.length ? activeStops[0].stationId : null;
+        const lastId = activeStops.length ? activeStops[activeStops.length - 1].stationId : null;
+        effectiveStops.forEach((stop, idx) => {
+          if (stop.cancelled) return;
+          const station = TG.getStation(stop.stationId);
+          if (!station) return;
+          const platformId = train.getTargetTrack(station.id);
+          if (!platformId) return;
+          const arr = stop.arr > 0 ? stop.arr : stop.dep;
+          const dep = stop.dep > 0 ? stop.dep : stop.arr;
+          const start = (firstId === station.id ? arr - 60 : arr - 15);
+          const end = (lastId === station.id ? dep + 60 : dep + 15);
+          if (!platformOccupancies.has(platformId)) platformOccupancies.set(platformId, []);
+          platformOccupancies.get(platformId).push({
+            train: train, stopIdx: idx, station: station,
+            platformId: platformId, start: start, end: end
           });
-
-          for (let i = 0; i < occs.length; i++) {
-            for (let j = i + 1; j < occs.length; j++) {
-              const o1 = occs[i];
-              const o2 = occs[j];
-              if (o1.train.id === o2.train.id) continue;
-
-              if (Math.max(o1.start, o2.start) < Math.min(o1.end, o2.end)) {
-                conflicts.push({
-                  type: 'platform',
-                  severity: 'warning',
-                  title: `番線重複支障: ${st.name} ${plat.name}`,
-                  desc: `${o1.train.name} と ${o2.train.name} が同一番線で重複滞留！`,
-                  trainAId: o1.train.id,
-                  trainBId: o2.train.id,
-                  trainAName: o1.train.name,
-                  trainBName: o2.train.name,
-                  stationId: st.id,
-                  platformId: plat.id,
-                  trackId: plat.id,
-                  nodeA: { trainId: o1.train.id, stationId: st.id },
-                  nodeB: { trainId: o2.train.id, stationId: st.id },
-                  time: (Math.max(o1.start, o2.start) + Math.min(o1.end, o2.end)) / 2,
-                  dist: st.distance
-                });
-              }
-            }
-          }
         });
+      });
+
+      platformOccupancies.forEach(occs => {
+        if (occs.length < 2) return;
+        occs.sort((a, b) => a.start - b.start);
+        for (let i = 0; i < occs.length; i++) {
+          const a = occs[i];
+          for (let j = i + 1; j < occs.length && occs[j].start < a.end; j++) {
+            const b = occs[j];
+            if (a.train.id === b.train.id || Math.max(a.start, b.start) >= Math.min(a.end, b.end)) continue;
+            const platform = TG.getPlatform(a.platformId);
+            conflicts.push({
+              type: 'platform', severity: 'warning',
+              title: '番線重複支障: ' + a.station.name + ' ' + (platform ? platform.name : ''),
+              desc: a.train.name + ' と ' + b.train.name + ' が同一番線で重複滞留！',
+              trainAId: a.train.id, trainBId: b.train.id,
+              trainAName: a.train.name, trainBName: b.train.name,
+              stationId: a.station.id, platformId: a.platformId, trackId: a.platformId,
+              nodeA: { trainId: a.train.id, stationId: a.station.id },
+              nodeB: { trainId: b.train.id, stationId: a.station.id },
+              time: (Math.max(a.start, b.start) + Math.min(a.end, b.end)) / 2,
+              dist: a.station.distance
+            });
+          }
+        }
       });
 
       // 4. 折り返し車両不足チェック (元列車が運休/途中打切りで折り返し先が運転予定)
@@ -483,6 +490,7 @@ window.TrainGame = window.TrainGame || {};
       });
 
       this.conflicts = conflicts;
+      this.lastConflictScanTime = this.currentTime;
       return conflicts;
     }
 
@@ -508,21 +516,31 @@ window.TrainGame = window.TrainGame || {};
       this.currentTime += simDt;
 
       this.ensureUpcomingCycles();
-      this.conflicts = this.detectConflicts();
-
-      if (this.conflicts.length > 0 && this.lastConflictCount === 0) {
-        const first = this.conflicts[0];
-        this.addLog('danger', `🚨 ${first.title}: ${first.desc}`);
-      } else if (this.conflicts.length === 0 && this.lastConflictCount > 0) {
-        this.addLog('success', '✓ すべてのスジ衝突・支障が解消されました！');
+      // 支障判定は全フレームではなく、シミュレーション時間3秒ごとに実行する。
+      if (this.currentTime - this.lastConflictScanTime >= 3) {
+        this.conflicts = this.detectConflicts();
+        if (this.conflicts.length > 0 && this.lastConflictCount === 0) {
+          const first = this.conflicts[0];
+          this.addLog('danger', '🚨 ' + first.title + ': ' + first.desc);
+        } else if (this.conflicts.length === 0 && this.lastConflictCount > 0) {
+          this.addLog('success', '✓ すべてのスジ衝突・支障が解消されました！');
+        }
+        this.lastConflictCount = this.conflicts.length;
       }
-      this.lastConflictCount = this.conflicts.length;
 
       // 現在時刻での突発遅延イベント
       this.checkRandomEvents();
 
       let sumDelay = 0;
       for (const train of this.trains) {
+        // 発車時刻前の列車は状態更新を飛ばし、未来列車の無駄な処理を避ける。
+        if (train.status === 'scheduled') {
+          const scheduledStop = train.getCurrentStop();
+          if (scheduledStop && !scheduledStop.cancelled) {
+            const scheduledDeparture = scheduledStop.dep > 0 ? scheduledStop.dep : scheduledStop.arr;
+            if (this.currentTime < scheduledDeparture) continue;
+          }
+        }
         this.updateTrain(train, simDt);
         if (this.isGameOver) return;
         if (!train.isFinished() && !train.isFullyCancelled()) {
@@ -994,11 +1012,11 @@ window.TrainGame = window.TrainGame || {};
     // 同一単線ブロック内にいる対向列車の検出 (駅を挟まない同一駅間のみ衝突扱い)
     getOppositeTrainInSameSection(train) {
       const isDown = train.direction === 'down';
-      const singleStations = TG.CONFIG.STATIONS.slice(20); // 熱海〜下田
+      const singleStations = TG.CONFIG.STATIONS.filter(st => TG.isSingleTrackDistance(st.distance));
 
       // 現在の単線駅間を特定
-      let secMin = 104.6;
-      let secMax = 170.2;
+      let secMin = 0;
+      let secMax = TG.CONFIG.ROUTE_LENGTH_KM;
       for (let i = 0; i < singleStations.length - 1; i++) {
         const d1 = singleStations[i].distance;
         const d2 = singleStations[i + 1].distance;
