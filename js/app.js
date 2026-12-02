@@ -36,23 +36,7 @@ function trains(){
   return {type:tr.type,name:tr.name,id:"exact-"+i,path:points,exact:true};
  });
 }
-function makePath(train){
- if(train.path)return train.path;
- const originId=direction==="down"?"kumamoto":"higo_ozu", origin=stationById.get(originId), dest=stationById.get(train.dest);
- if(!origin||!dest)return [];
- const oi=stationIndex.get(originId),di=stationIndex.get(train.dest);
- const step=di>=oi?1:-1, speed=train.type==="express"?82:train.type==="rapid"?66:56;
- const path=[{station:origin,time:train.time}]; let t=train.time;
- for(let i=oi+step;step>0?i<=di:i>=di;i+=step){
-   const st=D.stationRows[i],prev=D.stationRows[i-step];
-   const km=Math.abs(st[2]-prev[2]);
-   const run=km/speed*3600;
-   t+=run;
-   path.push({station:st,time:t});
-   if(i!==di){t+=(st[4]?55:30);}
- }
- return path;
-}
+
 function render(){
  if(!width||!height)return;
  ctx.clearRect(0,0,width,height);ctx.fillStyle="#fff";ctx.fillRect(0,0,width,height);
@@ -77,7 +61,7 @@ function render(){
  });
  // train paths
  trains().forEach(train=>{
-  const path=makePath(train);if(path.length<2)return;
+  const path=train.path;if(path.length<2)return;
   const color=colors[train.type]||colors.local;
   ctx.save();ctx.strokeStyle=color;ctx.lineWidth=1.8;ctx.globalAlpha=.86;
   ctx.setLineDash(train.exact?[]:[4,3]);ctx.beginPath();
