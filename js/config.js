@@ -708,18 +708,18 @@ const TrainGame = window.TrainGame;
     ])
   };
 
-  // 熊本より南側を始発とする上り列車。列車詳細の始発駅を維持。
-  const INTERMEDIATE_UP_DEPARTURES = [
-    ['kurume','04:51','hakata','local','2320M'],
-    ['kurume','05:23','hakata','local','2322M'],
-    ['araki','05:48','hakata','local','2324M'],
-    ['arao','05:25','hakata','local','2326M'],
-    ['uto','06:04','omuta','local','5320M'],
-    ['arisa','06:37','nagasu','local','5322M'],
-    ['tosu','06:45','omuta','local','325M'],
-    ['tosu','07:24','yatsushiro','local','5329M'],
-    ['tosu','07:32','kurume','local','1829D'],
-    ['tosu','08:31','arao','local','331M']
+  // 途中駅始発・途中駅発着列車。各列車の実際の進行方向も保持する。
+  const INTERMEDIATE_DEPARTURES = [
+    ['kurume','04:51','hakata','local','2320M','up'],
+    ['kurume','05:23','hakata','local','2322M','up'],
+    ['araki','05:48','hakata','local','2324M','up'],
+    ['arao','05:25','hakata','local','2326M','up'],
+    ['uto','06:04','omuta','local','5320M','up'],
+    ['arisa','06:37','nagasu','local','5322M','up'],
+    ['tosu','06:45','omuta','local','325M','down'],
+    ['tosu','07:24','yatsushiro','local','5329M','down'],
+    ['tosu','07:32','kurume','local','1829D','down'],
+    ['tosu','08:31','arao','local','331M','down']
   ];
 
 
@@ -863,13 +863,13 @@ const TrainGame = window.TrainGame;
   KUMAMOTO_UP_DEPARTURES.forEach(function(departure, index) {
     BASE_TRAINS.push(makeDepartureTrain('kumamoto', departure, index, 'up'));
   });
-  INTERMEDIATE_UP_DEPARTURES.forEach(function(departure, index) {
+  INTERMEDIATE_DEPARTURES.forEach(function(departure, index) {
     const originId = departure[0];
     BASE_TRAINS.push(makeDepartureTrain(
       originId,
       [departure[1], departure[2], departure[3], departure[4]],
       index,
-      'up'
+      departure[5]
     ));
   });
 
