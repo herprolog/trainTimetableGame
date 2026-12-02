@@ -924,7 +924,13 @@ const TrainGame = window.TrainGame;
     const time = departure[0];
     const destinationId = departure[1];
     const type = departure[2];
-    const exact = EXACT_BY_ORIGIN_TIME[originId + '|' + time] || null;
+    const exactCandidate = EXACT_BY_ORIGIN_TIME[originId + '|' + time] || null;
+    const exact = exactCandidate && exactCandidate.stops.length > 1
+      ? (STATIONS.findIndex(function(st) { return st.id === exactCandidate.stops[exactCandidate.stops.length - 1].stationId; }) >
+         STATIONS.findIndex(function(st) { return st.id === exactCandidate.stops[0].stationId; }) ? 'down' : 'up') === direction
+        ? exactCandidate
+        : null
+      : exactCandidate;
     const prefix = originId.slice(0, 1).toUpperCase() + '-';
     const id = exact ? exact.trainNumber : prefix + time.replace(':','') + '-' + (index + 1);
     const stops = exact
