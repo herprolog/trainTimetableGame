@@ -788,8 +788,9 @@ window.TrainGame = window.TrainGame || {};
     return null;
   };
 
+  // 博多〜熊本の鹿児島本線は全区間複線。
   TG.isSingleTrackDistance = function(distance) {
-    return distance >= 104.6;
+    return false;
   };
 
   TG.formatTime = function(sec) {
