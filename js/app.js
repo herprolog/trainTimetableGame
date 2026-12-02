@@ -33,9 +33,15 @@ function trains(){
  for(let day=firstDay;day<=lastDay;day++){
   rows.forEach((r,i)=>result.push({time:timeSeconds(r[0])+day*86400,dest:r[1],type:r[2],name:(r[3]||((r[2]==="rapid"?"快速":r[2]==="express"?"特急":"普通")+" "+(D.destinationNames[r[1]]||r[1]))),id:day+"-"+i}));
  }
+ 
+ D.exactTrains.forEach((tr,i)=>{
+  const points=tr.path.map(([station,time])=>({station:stationById.get(station),time:timeSeconds(time)})).filter(p=>p.station);
+  result.push({type:tr.type,name:tr.name,id:"exact-"+i,path:points,exact:true});
+ });
  return result;
 }
 function makePath(train){
+ if(train.path)return train.path;
  const origin=stationById.get("kumamoto"), dest=stationById.get(train.dest);
  if(!origin||!dest)return [];
  const oi=stationIndex.get("kumamoto"),di=stationIndex.get(train.dest);
@@ -78,7 +84,7 @@ function render(){
   const path=makePath(train);if(path.length<2)return;
   const color=colors[train.type]||colors.local;
   ctx.save();ctx.strokeStyle=color;ctx.lineWidth=1.8;ctx.globalAlpha=.86;
-  ctx.setLineDash([4,3]);ctx.beginPath();
+  ctx.setLineDash(train.exact?[]:[4,3]);ctx.beginPath();
   path.forEach((p,i)=>{const x=xTime(p.time),y=yDist(p.station[2]);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
   ctx.stroke();ctx.setLineDash([]);
   path.forEach((p,i)=>{
