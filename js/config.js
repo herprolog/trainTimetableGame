@@ -110,10 +110,10 @@ const TrainGame = window.TrainGame;
   // 博多〜竹下は車両基地・留置線を含む複々線相当の線路群、
   // 南福岡〜春日は本線2線に加えて待避・構内線を持つ区間。
   const TRACK_SECTIONS = [
-    { fromId: 'hakata', toId: 'takeshita', mainTracks: 2, totalTracks: 4, label: '複線＋車両基地側線' },
-    { fromId: 'takeshita', toId: 'minami_fukuoka', mainTracks: 2, totalTracks: 2, label: '複線' },
-    { fromId: 'minami_fukuoka', toId: 'kasuga', mainTracks: 2, totalTracks: 3, label: '複線＋待避・構内線' },
-    { fromId: 'kasuga', toId: 'yatsushiro', mainTracks: 2, totalTracks: 2, label: '複線' }
+    { fromId: 'hakata', toId: 'takeshita', mainTracks: 2, totalTracks: 4, upTracks: 2, downTracks: 2, label: '複々線（本線2線＋博多運転区への回送線2線）' },
+    { fromId: 'takeshita', toId: 'minami_fukuoka', mainTracks: 2, totalTracks: 2, upTracks: 1, downTracks: 1, label: '複線' },
+    { fromId: 'minami_fukuoka', toId: 'kasuga', mainTracks: 2, totalTracks: 3, upTracks: 2, downTracks: 1, label: '三線（上り2線・下り1線）' },
+    { fromId: 'kasuga', toId: 'yatsushiro', mainTracks: 2, totalTracks: 2, upTracks: 1, downTracks: 1, label: '複線' }
   ];
 
   const TRAIN_TYPES = {
