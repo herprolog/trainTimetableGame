@@ -9,7 +9,8 @@ const stationIndex=new Map(D.stationRows.map((s,i)=>[s[0],i]));
 const stationById=new Map(D.stationRows.map(s=>[s[0],s]));
 const colors={local:"#111827",rapid:"#1d4ed8",express:"#b91c1c"};
 function timeSeconds(t){const p=t.split(":").map(Number);let s=p[0]*3600+p[1]*60; if(s<START)s+=24*3600;return s;}
-function fmt(sec){const m=Math.round(sec/60),h=Math.floor(m/60),mm=m%60;return String(h%24).padStart(2,"0")+":"+String(mm).padStart(2,"0");}
+function fmt(sec){const m=Math.round(sec/60),h=Math.floor(m/60),mm=m%60;return String(((h%24)+24)%24).padStart(2,"0")+":"+String(mm%60).padStart(2,"0");}
+function fmtGrid(sec){const day=Math.floor(sec/86400),time=((sec%86400)+86400)%86400;if(time===0&&day!==0)return (day>0?"+"+day:""+day)+"日 00:00";return fmt(sec);}
 function resize(){
  const r=canvas.getBoundingClientRect(),oldDefault=DEFAULT_PX_HOUR;
  width=r.width;height=r.height;dpr=window.devicePixelRatio||1;
@@ -21,10 +22,18 @@ function resize(){
 }
 function xTime(t){return LEFT+panX+(t-START)/3600*PX_HOUR;}
 function yDist(km){return TOP+panY+(km/154.1)*BASE_H*DIST_SCALE;}
-function clamp(){const contentHeight=TOP+BASE_H*DIST_SCALE;const minY=Math.min(0,height-contentHeight-60);panY=Math.max(minY,Math.min(30,panY));const minX=width-(END-START)/3600*PX_HOUR-LEFT;panX=Math.max(minX,Math.min(0,panX));}
+function clamp(){const contentHeight=TOP+BASE_H*DIST_SCALE;const minY=Math.min(0,height-contentHeight-60);panY=Math.max(minY,Math.min(30,panY));}
 function trains(){
  const rows=direction==="down"?D.kumamotoDownDepartures:D.kumamotoUpDepartures;
- return rows.map((r,i)=>({time:timeSeconds(r[0]),dest:r[1],type:r[2],name:(r[3]||((r[2]==="rapid"?"快速":r[2]==="express"?"特急":"普通")+" "+(D.destinationNames[r[1]]||r[1]))),id:i}));
+ const visibleStart=START+(LEFT-panX)/PX_HOUR*3600;
+ const visibleEnd=START+(width-LEFT-panX)/PX_HOUR*3600;
+ const firstDay=Math.floor((visibleStart-4*3600)/86400);
+ const lastDay=Math.floor((visibleEnd+4*3600)/86400);
+ const result=[];
+ for(let day=firstDay;day<=lastDay;day++){
+  rows.forEach((r,i)=>result.push({time:timeSeconds(r[0])+day*86400,dest:r[1],type:r[2],name:(r[3]||((r[2]==="rapid"?"快速":r[2]==="express"?"特急":"普通")+" "+(D.destinationNames[r[1]]||r[1]))),id:day+"-"+i}));
+ }
+ return result;
 }
 function makePath(train){
  const origin=stationById.get("kumamoto"), dest=stationById.get(train.dest);
@@ -46,14 +55,16 @@ function render(){
  if(!width||!height)return;
  ctx.clearRect(0,0,width,height);ctx.fillStyle="#fff";ctx.fillRect(0,0,width,height);
  // time grid
- const tMin=Math.max(START,START+Math.floor((-LEFT-panX)/PX_HOUR*4)*900);
- const tMax=Math.min(END,START+Math.ceil((width-LEFT-panX)/PX_HOUR*4)*900);
+ const visibleStart=START+(LEFT-panX)/PX_HOUR*3600;
+ const visibleEnd=START+(width-LEFT-panX)/PX_HOUR*3600;
+ const tMin=Math.floor(visibleStart/900)*900;
+ const tMax=Math.ceil(visibleEnd/900)*900;
  for(let t=tMin;t<=tMax;t+=900){
   const x=xTime(t);if(x<LEFT||x>width)continue;
   const major=t%3600===0,half=t%1800===0;
   ctx.strokeStyle=major?"#cbd5e1":half?"#e2e8f0":"#f1f5f9";ctx.lineWidth=major?1.4:half?1:0.5;
   ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,height-14);ctx.stroke();
-  if(half){ctx.fillStyle=major?"#334155":"#64748b";ctx.font=major?"bold 11px monospace":"10px monospace";ctx.textAlign="center";ctx.textBaseline="top";ctx.fillText(fmt(t),x,6);}
+  if(half){ctx.fillStyle=major?"#334155":"#64748b";ctx.font=major?"bold 11px monospace":"10px monospace";ctx.textAlign="center";ctx.textBaseline="top";ctx.fillText(fmtGrid(t),x,6);}
  }
  // station grid and track corridor
  ctx.fillStyle="rgba(37,99,235,.018)";ctx.fillRect(LEFT,0,width-LEFT,height);
