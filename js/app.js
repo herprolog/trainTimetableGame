@@ -25,7 +25,7 @@ function yDist(km){return TOP+panY+(km/154.1)*BASE_H*DIST_SCALE;}
 function clamp(){const contentHeight=TOP+BASE_H*DIST_SCALE;const minY=Math.min(0,height-contentHeight-60);panY=Math.max(minY,Math.min(30,panY));}
 function trains(){
  const rows=direction==="down"?D.kumamotoDownDepartures:D.kumamotoUpDepartures;
- const visibleStart=START+(LEFT-panX)/PX_HOUR*3600;
+ const visibleStart=START-panX/PX_HOUR*3600;
  const visibleEnd=START+(width-LEFT-panX)/PX_HOUR*3600;
  const firstDay=Math.floor((visibleStart-4*3600)/86400);
  const lastDay=Math.floor((visibleEnd+4*3600)/86400);
@@ -55,7 +55,7 @@ function render(){
  if(!width||!height)return;
  ctx.clearRect(0,0,width,height);ctx.fillStyle="#fff";ctx.fillRect(0,0,width,height);
  // time grid
- const visibleStart=START+(LEFT-panX)/PX_HOUR*3600;
+ const visibleStart=START-panX/PX_HOUR*3600;
  const visibleEnd=START+(width-LEFT-panX)/PX_HOUR*3600;
  const tMin=Math.floor(visibleStart/900)*900;
  const tMax=Math.ceil(visibleEnd/900)*900;
