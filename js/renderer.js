@@ -1,6 +1,6 @@
 /**
  * renderer.js - フルスクリーン運行ダイヤグラム (スジ引き) 描画エンジン
- * 41駅・単線複線インジケータ・スムーズ縦＆横スクロール対応
+ * 博多〜熊本・複線ダイヤ描画
  * ドラッグ方向制限 (前倒し禁止)、出発点以降遅延、最小停車時間30秒回復プレビュー、衝突箇所赤色警告描画
  */
 window.TrainGame = window.TrainGame || {};
@@ -50,6 +50,7 @@ window.TrainGame = window.TrainGame || {};
 
       // アニメーション用タイマー
       this.pulseTime = 0;
+      this.plannedCycleCache = new Map();
 
       this.resizeCanvas();
       window.addEventListener('resize', () => this.resizeCanvas());
@@ -71,7 +72,7 @@ window.TrainGame = window.TrainGame || {};
       this.clampPan();
     }
 
-    // 縦全高（41駅をゆったりスジ引きできるベース高さ）
+    // 縦全高（対象駅をゆったりスジ引きできるベース高さ）
     getBaseHeight() {
       return Math.max(2200, (this.height - 80) * 2.4 * this.zoomY);
     }
@@ -99,7 +100,7 @@ window.TrainGame = window.TrainGame || {};
       const st = TG.getStation(stationId);
       if (!st) return;
 
-      const totalKm = 170.2;
+      const totalKm = TG.CONFIG.ROUTE_LENGTH_KM;
       const topMargin = 40;
       const baseHeight = this.getBaseHeight();
 
@@ -150,7 +151,7 @@ window.TrainGame = window.TrainGame || {};
     }
 
     distToY(dist) {
-      const totalKm = 170.2;
+      const totalKm = TG.CONFIG.ROUTE_LENGTH_KM;
       const topMargin = 40;
       const baseHeight = this.getBaseHeight();
 
@@ -158,7 +159,7 @@ window.TrainGame = window.TrainGame || {};
     }
 
     yToDist(y) {
-      const totalKm = 170.2;
+      const totalKm = TG.CONFIG.ROUTE_LENGTH_KM;
       const topMargin = 40;
       const baseHeight = this.getBaseHeight();
 
@@ -282,17 +283,12 @@ window.TrainGame = window.TrainGame || {};
         }
       });
     }
-    // --- 2. 単線・複線インジケータ ---
+    // --- 2. 複線区間の背景 ---
     renderTrackTypeIndicators(ctx, w, h) {
-      const yAtami = this.distToY(104.6);
-      const yTokyo = this.distToY(0.0);
-      const yShimoda = this.distToY(170.2);
-
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.02)';
-      ctx.fillRect(120, Math.max(0, yTokyo), w - 120, Math.max(0, yAtami - yTokyo));
-
-      ctx.fillStyle = 'rgba(245, 158, 11, 0.03)';
-      ctx.fillRect(120, Math.max(0, yAtami), w - 120, Math.max(0, yShimoda - yAtami));
+      const yTop = this.distToY(0);
+      const yBottom = this.distToY(TG.CONFIG.ROUTE_LENGTH_KM);
+      ctx.fillStyle = 'rgba(37, 99, 235, 0.018)';
+      ctx.fillRect(120, Math.max(0, yTop), w - 120, Math.max(0, Math.min(h, yBottom) - Math.max(0, yTop)));
     }
 
     // --- 3. 計画ダイヤ（点線）描画 ---
@@ -301,30 +297,36 @@ window.TrainGame = window.TrainGame || {};
 
       const tMin = this.xToTime(120);
       const tMax = this.xToTime(this.width);
-      const minCycle = Math.max(0, Math.floor((tMin - TG.CONFIG.START_TIME) / 3600));
-      const maxCycle = Math.max(minCycle, Math.ceil((tMax - TG.CONFIG.START_TIME) / 3600) + 1);
+      const cycleDuration = TG.CONFIG.CYCLE_DURATION;
+      // 24時間周期に合わせて対象日だけ描画する。
+      const minCycle = Math.max(0, Math.floor((tMin - TG.CONFIG.START_TIME) / cycleDuration));
+      const maxCycle = Math.max(minCycle, Math.floor((tMax - TG.CONFIG.START_TIME) / cycleDuration));
 
       for (let c = minCycle; c <= maxCycle; c++) {
-        const cycleTrains = TG.CONFIG.generateCycleTrains(c);
+        let cycleTrains = this.plannedCycleCache.get(c);
+        if (!cycleTrains) {
+          cycleTrains = TG.CONFIG.generateCycleTrains(c);
+          this.plannedCycleCache.set(c, cycleTrains);
+        }
         cycleTrains.forEach(tDef => {
+          const first = tDef.stops[0];
+          const last = tDef.stops[tDef.stops.length - 1];
+          const firstTime = first.dep > 0 ? first.dep : first.arr;
+          const lastTime = last.arr > 0 ? last.arr : last.dep;
+          if (lastTime < tMin || firstTime > tMax) return;
           ctx.strokeStyle = 'rgba(100, 116, 139, 0.35)';
           ctx.lineWidth = 1;
           ctx.beginPath();
-
           tDef.stops.forEach((stop, idx) => {
             const st = TG.getStation(stop.stationId);
             if (!st) return;
             const y = this.distToY(st.distance);
             const xArr = stop.arr > 0 ? this.timeToX(stop.arr) : this.timeToX(stop.dep);
             const xDep = stop.dep > 0 ? this.timeToX(stop.dep) : xArr;
-
-            if (idx === 0) {
-              ctx.moveTo(xDep, y);
-            } else {
+            if (idx === 0) ctx.moveTo(xDep, y);
+            else {
               ctx.lineTo(xArr, y);
-              if (xDep !== xArr) {
-                ctx.lineTo(xDep, y);
-              }
+              if (xDep !== xArr) ctx.lineTo(xDep, y);
             }
           });
           ctx.stroke();
@@ -337,11 +339,19 @@ window.TrainGame = window.TrainGame || {};
     // --- 4. 運行実績・見込みダイヤ（実線）＆ 衝突赤色ハイライト (改善点4) ---
     renderActualTimetable(ctx) {
       const pulse = Math.sin(this.pulseTime) * 0.5 + 0.5; // 0.0〜1.0
+      const visibleStart = this.xToTime(120) - 300;
+      const visibleEnd = this.xToTime(this.width) + 300;
 
       this.sim.trains.forEach(train => {
+        const stops = train.stops;
+        const firstStopForRange = stops[0];
+        const lastStopForRange = stops[stops.length - 1];
+        const trainStart = firstStopForRange.dep > 0 ? firstStopForRange.dep : firstStopForRange.arr;
+        const trainEnd = lastStopForRange.arr > 0 ? lastStopForRange.arr : lastStopForRange.dep;
+        if (trainEnd < visibleStart || trainStart > visibleEnd) return;
+
         const isSelected = this.selectedTrainId === train.id;
         const baseColor = train.typeConfig.color;
-        const stops = train.stops;
 
         // 各駅間セグメントごとに衝突判定を行い描画
         for (let idx = 0; idx < stops.length - 1; idx++) {
@@ -662,9 +672,8 @@ window.TrainGame = window.TrainGame || {};
       ctx.lineTo(120, h);
       ctx.stroke();
 
-      const yAtami = this.distToY(104.6);
       const yTokyo = this.distToY(0.0);
-      const yShimoda = this.distToY(170.2);
+      const yShimoda = this.distToY(TG.CONFIG.ROUTE_LENGTH_KM);
 
       // 複線区間
       ctx.fillStyle = '#0284c7';
