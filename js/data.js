@@ -63,6 +63,20 @@ window.RAIL_DATA = {
     ['shin_yatsushiro', '新八代', 151.3, 2, true],
     ['yatsushiro', '八代', 154.1, 3, true]
   ],
+  exactTrains: [
+    {
+      number: "2321M", type: "local", name: "普通 2321M", source: "https://www.jrkyushu-timetable.jp/sp/2612/0001/00011001.html?t=2828302l&d=20261202",
+      path: [["hakata","05:13"],["takeshita","05:18"],["sasabaru","05:21"],["minami_fukuoka","05:26"],["kasuga","05:28"],["onojo","05:31"],["mizuki","05:33"],["tofuro_minami","05:36"],["futsukaichi","05:38"],["tenpaizan","05:41"],["haruda","05:45"],["keyakidai","05:48"],["kiyama","05:50"],["yayoigaoka","05:53"],["tashiro","05:56"],["tosu","06:02"],["hizen_asahi","06:06"],["kurume","06:10"],["araki","06:14"],["nishimuta","06:18"],["hainuzuka","06:22"],["chikugo_funagoya","06:26"],["setaka","06:29"],["minami_setaka","06:32"],["wataze","06:36"],["yoshino","06:39"],["ginsui","06:43"],["omuta","06:46"]]
+    },
+    {
+      number: "2121M", type: "local", name: "普通 2121M", source: "https://www.jrkyushu-timetable.jp/sp/2612/0025/00251101.html?t=2828302l&d=20261202",
+      path: [["hakata","05:52"],["takeshita","05:56"],["sasabaru","06:00"],["minami_fukuoka","06:06"],["kasuga","06:09"],["onojo","06:12"],["mizuki","06:14"],["tofuro_minami","06:18"],["futsukaichi","06:20"],["tenpaizan","06:23"],["haruda","06:27"],["keyakidai","06:30"],["kiyama","06:33"],["yayoigaoka","06:36"],["tashiro","06:39"],["tosu","06:41"]]
+    },
+    {
+      number: "1321M", type: "rapid", name: "快速 1321M", source: "https://www.jrkyushu-timetable.jp/sp/2612/0016/00160301.html?t=2828302l&d=20261202",
+      path: [["hakata","06:20"],["takeshita","06:25"],["sasabaru","06:28"],["minami_fukuoka","06:31"],["onojo","06:35"],["futsukaichi","06:40"],["haruda","06:49"],["kiyama","06:53"],["tosu","07:02"],["kurume","07:09"],["araki","07:13"],["hainuzuka","07:20"],["chikugo_funagoya","07:24"],["setaka","07:27"],["omuta","07:39"],["arao","07:43"]]
+    }
+  ],
   kumamotoDownDepartures: [
     ["05:59", "yatsushiro", "local"],
     ["06:30", "yatsushiro", "local"],
