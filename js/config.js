@@ -3,9 +3,11 @@
  * 2026-12-02（水）平日ダイヤを基準にした駅・線路・列車設定
  *
  * 時刻データ:
- * - 博多駅の鹿児島本線下り普通・快速発車時刻表
+ * - 博多駅の鹿児島本線下り普通・快速・特急発車時刻表
+ * - 熊本駅の鹿児島本線上下発車時刻表
  * - 八代駅の鹿児島本線上り発車時刻表
- * - 列車詳細ページで全停車駅時刻を確認できた八代→熊本の列車は実時刻を使用
+ * - 宇土・有佐始発の列車詳細時刻
+ * - 列車詳細ページで全停車駅時刻を確認できた列車は実時刻を使用
  * - その他は発駅時刻・行先を公式時刻表から取得し、途中駅時刻を距離と標準所要時間から補間
  *   （補間時刻を実時刻として扱わないこと）
  */
@@ -795,6 +797,13 @@ const TrainGame = window.TrainGame;
     TRAIN_TYPES: TRAIN_TYPES,
     STATIONS: STATIONS,
     TRACK_SECTIONS: TRACK_SECTIONS,
+    TIMETABLE_META: {
+      baseDate: '2026-12-02',
+      revision: '2026年11月号',
+      serviceCount: BASE_TRAINS.length,
+      exactStopTimeCount: BASE_TRAINS.filter(function(train) { return !train.estimatedIntermediateTimes; }).length,
+      interpolatedServiceCount: BASE_TRAINS.filter(function(train) { return train.estimatedIntermediateTimes; }).length
+    },
     DIFFICULTY_PATTERNS: {
       easy: BASE_TRAINS,
       normal: BASE_TRAINS,
