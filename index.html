@@ -3,26 +3,26 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>鹿児島本線（博多〜八代） 運行ダイヤグラム</title>
-  <meta name="description" content="鹿児島本線 博多〜八代間の駅と熊本駅発着列車を表示するダイヤグラム">
+  <title>豊肥本線（熊本〜肥後大津） 運行ダイヤグラム</title>
+  <meta name="description" content="豊肥本線 熊本〜肥後大津間の駅と列車スジを表示するダイヤグラム">
   <link rel="stylesheet" href="css/style.css?v=1d3169b">
 </head>
 <body>
   <header class="header">
     <div class="brand-section">
       <span style="font-size:20px">🚆</span>
-      <span class="brand-title">鹿児島本線（博多〜八代） ダイヤグラム</span>
+      <span class="brand-title">豊肥本線（熊本〜肥後大津） ダイヤグラム</span>
     </div>
     <div class="status-bar">
       <div class="stat-item"><span class="stat-label">対象</span><span class="stat-value">平日ダイヤ</span></div>
       <div class="stat-item"><span class="stat-label">基準日</span><span class="stat-value">2026年12月2日</span></div>
-      <div class="stat-item"><span class="stat-label">駅数</span><span class="stat-value">51駅</span></div>
+      <div class="stat-item"><span class="stat-label">駅数</span><span class="stat-value">12駅</span></div>
     </div>
     <div class="header-actions">
       <div class="time-scale-controls" aria-label="時間の縮尺"><span>時間縮尺</span><button class="btn btn-outline" id="scaleDown" type="button" aria-label="時間縮尺を縮小">−</button><strong id="scaleLabel">1.0倍</strong><button class="btn btn-outline" id="scaleUp" type="button" aria-label="時間縮尺を拡大">＋</button><button class="btn btn-outline" id="scaleReset" type="button">標準</button></div>
       <div class="time-scale-controls" aria-label="駅間距離の縮尺"><span>駅間隔</span><button class="btn btn-outline" id="distanceScaleDown" type="button" aria-label="駅間隔を縮小">−</button><strong id="distanceScaleLabel">1.0倍</strong><button class="btn btn-outline" id="distanceScaleUp" type="button" aria-label="駅間隔を拡大">＋</button><button class="btn btn-outline" id="distanceScaleReset" type="button">標準</button></div>
-      <button class="btn btn-primary direction-btn active" data-direction="down">下り（八代方面）</button>
-      <button class="btn btn-outline direction-btn" data-direction="up">上り（博多方面）</button>
+      <button class="btn btn-primary direction-btn active" data-direction="down">下り（肥後大津方面）</button>
+      <button class="btn btn-outline direction-btn" data-direction="up">上り（熊本方面）</button>
     </div>
   </header>
   <main class="diagram-container">
@@ -36,7 +36,7 @@
     <div class="diagram-help">ホイール：駅方向にスクロール　／　Shift＋ホイール：時刻方向にスクロール　／　ドラッグ：画面移動　／　テンキー 4・6：時間縮尺　2・8：駅間隔　5：標準</div>
   </main>
   <div id="stationHint" class="station-hint" role="status" aria-live="polite"></div>
-  <script src="js/data.js?v=official-trains-20261202-3"></script>
-  <script src="js/app.js?v=restore-render-20261202-4"></script>
+  <script src="js/data.js?v=hohi-kumamoto-higo-ozu-1"></script>
+  <script src="js/app.js?v=hohi-kumamoto-higo-ozu-1"></script>
 </body>
 </html>
