@@ -223,7 +223,7 @@ const TrainGame = window.TrainGame;
       } else {
         const previous = STATIONS[index - step];
         const distance = Math.abs(station.distance - previous.distance);
-        const speed = type === 'rapid' ? 64 : 55;
+        const speed = type === 'express' ? 85 : type === 'rapid' ? 64 : 55;
         let travel = Math.max(60, Math.round((distance / speed * 3600) / 30) * 30);
         if (!stops[stops.length - 1].pass) travel += 10;
         if (!pass) travel += 10;
