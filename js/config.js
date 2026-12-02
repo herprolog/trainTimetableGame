@@ -211,11 +211,12 @@ const TrainGame = window.TrainGame;
     } else if (type === 'express' && direction === 'down') {
       // 特急は鳥栖・久留米などの主要駅のみ停車する想定。
       const endIndexForExpress = STATIONS.findIndex(function(s) { return s.id === toId; });
-      const toTosu = toId === 'tosu';
+      const expressStops = new Set(['futsukaichi', 'tosu']);
+      if (toId === 'kurume') expressStops.add('kurume');
       passSet = new Set(STATIONS.slice(1, endIndexForExpress).map(function(s) {
         return s.id;
       }).filter(function(id) {
-        return id !== 'tosu' || toTosu;
+        return !expressStops.has(id);
       }));
     }
     let currentTime = parseClock(departureTime);
