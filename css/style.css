@@ -742,3 +742,15 @@ body {
 .station-detail-note{margin-top:12px;color:#64748b;font-size:10px;line-height:1.6}
 #diagramCanvas{cursor:grab}
 @media(max-width:900px){.time-scale-controls{order:3}.header-actions{flex-wrap:wrap}}
+
+
+/* 駅名クリック時の簡易表示（画面下部のモーダルは使用しない） */
+.station-hint{
+  position:absolute;left:128px;top:8px;z-index:18;
+  display:none;padding:5px 10px;border:1px solid #93c5fd;
+  border-radius:6px;background:rgba(255,255,255,.97);
+  box-shadow:0 2px 8px rgba(15,23,42,.12);
+  color:#1e3a8a;font-size:12px;font-weight:700;
+  pointer-events:none;white-space:nowrap;
+}
+.station-hint.visible{display:block}
