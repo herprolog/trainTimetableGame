@@ -8,10 +8,6 @@ window.TrainGame = window.TrainGame || {};
   'use strict';
 
   class Simulation {
-    get currentDifficulty() {
-      return TG.CONFIG.currentDifficulty;
-    }
-
     constructor() {
       this.reset();
     }
@@ -50,15 +46,6 @@ window.TrainGame = window.TrainGame || {};
         this.spawnCycleTrains(c);
       }
       this.linkAllTrains();
-    }
-
-    changeDifficulty(diff) {
-      if (TG.CONFIG.setDifficulty(diff)) {
-        this.reset();
-        this.addLog('info', `難易度を [${TG.CONFIG.DIFFICULTIES[diff].name}] に変更しました (${TG.CONFIG.BASE_CYCLE_TRAINS.length}本/時)`);
-        return true;
-      }
-      return false;
     }
 
     addLog(type, message) {
