@@ -83,9 +83,12 @@ const TrainGame = window.TrainGame;
       if (count === 2) direction = n === 1 ? 'down' : 'up';
       else if (count === 3) direction = n === 1 ? 'down' : n === 3 ? 'up' : 'both';
       else if (count === 5) {
-        direction = stationId === 'minami_fukuoka'
-          ? (n <= 3 ? 'down' : 'up')
-          : n <= 2 ? 'down' : n >= 4 ? 'up' : 'both';
+        if (stationId === 'minami_fukuoka') direction = n <= 3 ? 'down' : 'up';
+        else if (stationId === 'kurume') direction = n === 2 ? 'branch' : n <= 3 ? 'down' : 'up';
+        else direction = n <= 2 ? 'down' : n >= 4 ? 'up' : 'both';
+      }
+      else if (count >= 6 && stationId === 'kumamoto') {
+        direction = n === 1 || n === 3 ? 'down' : n === 4 || n === 6 ? 'up' : 'branch';
       }
       else if (count >= 6) direction = n <= Math.floor(count / 2) ? 'down' : 'up';
       result.push({
