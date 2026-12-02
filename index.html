@@ -32,15 +32,15 @@
 
       <section class="panel timetable-panel">
         <div class="panel-heading"><div><p class="eyebrow">INITIAL TIMETABLE</p><h2>初期ダイヤ</h2></div><span class="date-pill" id="timetableDate"></span></div>
-        <p class="notice">公式時刻表で確認できる博多駅・八代駅の発車時刻を表示しています。途中駅の着発時刻は未取得のため、推定値で補完していません。</p>
+        <p class="notice">熊本駅を中心に、博多方面・八代方面へ向かう鹿児島本線の発車時刻を表示しています。途中駅の着発時刻は未取得のため、推定値で補完していません。</p>
         <div class="direction-tabs" role="tablist" aria-label="方向">
-          <button class="tab active" data-direction="down" role="tab" aria-selected="true">博多発・下り</button>
-          <button class="tab" data-direction="up" role="tab" aria-selected="false">八代発・上り</button>
+          <button class="tab active" data-direction="down" role="tab" aria-selected="true">熊本発・下り（八代方面）</button>
+          <button class="tab" data-direction="up" role="tab" aria-selected="false">熊本発・上り（博多方面）</button>
         </div>
         <div class="table-tools"><label for="filterInput">行先・種別で絞り込み</label><input id="filterInput" type="search" placeholder="例：熊本、快速、鳥栖"></div>
         <div class="table-scroll"><table><thead><tr><th>発車</th><th>種別</th><th>行先</th></tr></thead><tbody id="timetableRows"></tbody></table></div>
         <p id="resultCount" class="result-count"></p>
-        <div class="source-links"><strong>時刻表の出典</strong><a id="sourceLink" href="https://www.jrkyushu-timetable.jp/cgi-bin/sp/sp-tt_dep.cgi/2828302l/" target="_blank" rel="noopener">JR九州公式時刻表を開く ↗</a></div>
+        <div class="source-links"><strong>時刻表の出典</strong><a id="sourceLink" href="https://www.jrkyushu-timetable.jp/cgi-bin/sp/sp-tt_dep.cgi/2862603/" target="_blank" rel="noopener">JR九州公式時刻表を開く ↗</a></div>
       </section>
     </section>
 
