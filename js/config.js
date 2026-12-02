@@ -565,12 +565,151 @@ const TrainGame = window.TrainGame;
 
   // 熊本駅始発・途中始発の上り列車。八代発列車との重複が確認できた便は除外。
   const KUMAMOTO_UP_DEPARTURES = [
-    ['05:27','omuta','local'],['05:54','omuta','local'],['06:24','omuta','local'],
-    ['06:54','ginsui','local'],['07:11','nagasu','local'],['07:49','ueki','local'],
-    ['08:30','tosu','local'],['09:10','omuta','local'],['12:14','tamana','local'],
-    ['15:23','tosu','local'],['15:58','hakata','rapid'],['19:04','ginsui','local'],
+    ['05:27','omuta','local','320M'],['05:54','omuta','local','324M'],
+    ['06:54','ginsui','local','326M'],['07:49','ueki','local','328M'],
+    ['08:30','tosu','local','332M'],['09:10','omuta','local','334M'],['12:14','tamana','local','342M'],
+    ['15:23','tosu','local','356M'],['15:58','hakata','rapid'],['19:04','ginsui','local'],
     ['19:26','ginsui','local'],['20:43','tosu','local'],['21:23','tamana','local'],
     ['21:51','hakata','local']
+  ];
+
+
+  EXACT_BY_ORIGIN_TIME['kumamoto|05:27'] = {
+    trainNumber: '320M',
+    stops: buildExactRoute('kumamoto', 'omuta', 'up', [
+      ['kumamoto', null, '05:27'],['kami_kumamoto','05:30','05:31'],
+      ['sojo_daigakumae','05:33','05:33'],['nishisato','05:36','05:37'],
+      ['ueki','05:40','05:41'],['tabaruzaka','05:45','05:45'],
+      ['konoha','05:49','05:49'],['higo_ikura','05:53','05:53'],
+      ['tamana','05:56','05:57'],['ohnoshita','06:00','06:01'],
+      ['nagasu','06:05','06:05'],['minami_arao','06:09','06:09'],
+      ['arao','06:12','06:13'],['omuta','06:17',null]
+    ])
+  };
+  EXACT_BY_ORIGIN_TIME['kumamoto|05:54'] = {
+    trainNumber: '324M',
+    stops: buildExactRoute('kumamoto', 'omuta', 'up', [
+      ['kumamoto', null, '05:54'],['kami_kumamoto','05:58','05:59'],
+      ['sojo_daigakumae','06:01','06:01'],['nishisato','06:04','06:05'],
+      ['ueki','06:09','06:09'],['tabaruzaka','06:13','06:14'],
+      ['konoha','06:17','06:17'],['higo_ikura','06:21','06:21'],
+      ['tamana','06:25','06:25'],['ohnoshita','06:29','06:29'],
+      ['nagasu','06:33','06:34'],['minami_arao','06:37','06:38'],
+      ['arao','06:41','06:42'],['omuta','06:46',null]
+    ])
+  };
+  EXACT_BY_ORIGIN_TIME['kumamoto|06:54'] = {
+    trainNumber: '326M',
+    stops: buildExactRoute('kumamoto', 'ginsui', 'up', [
+      ['kumamoto', null, '06:54'],['kami_kumamoto','06:57','06:58'],
+      ['sojo_daigakumae','07:00','07:00'],['nishisato','07:03','07:04'],
+      ['ueki','07:08','07:08'],['tabaruzaka','07:12','07:13'],
+      ['konoha','07:16','07:16'],['higo_ikura','07:20','07:20'],
+      ['tamana','07:24','07:24'],['ohnoshita','07:28','07:28'],
+      ['nagasu','07:32','07:32'],['minami_arao','07:36','07:37'],
+      ['arao','07:40','07:40'],['omuta','07:44','07:45'],
+      ['ginsui','07:48',null]
+    ])
+  };
+  EXACT_BY_ORIGIN_TIME['uto|06:04'] = {
+    trainNumber: '5320M',
+    stops: buildExactRoute('uto', 'omuta', 'up', [
+      ['uto',null,'06:04'],['tomiai','06:07','06:08'],
+      ['kawashiri','06:11','06:11'],['nishi_kumamoto','06:13','06:14'],
+      ['kumamoto','06:18','06:24'],['kami_kumamoto','06:27','06:28'],
+      ['sojo_daigakumae','06:30','06:30'],['nishisato','06:33','06:34'],
+      ['ueki','06:37','06:38'],['tabaruzaka','06:42','06:42'],
+      ['konoha','06:46','06:46'],['higo_ikura','06:50','06:50'],
+      ['tamana','06:53','06:54'],['ohnoshita','06:58','06:58'],
+      ['nagasu','07:02','07:03'],['minami_arao','07:06','07:07'],
+      ['arao','07:10','07:10'],['omuta','07:15',null]
+    ])
+  };
+  EXACT_BY_ORIGIN_TIME['arisa|06:37'] = {
+    trainNumber: '5322M',
+    stops: buildExactRoute('arisa', 'nagasu', 'up', [
+      ['arisa',null,'06:37'],['ogawa','06:41','06:42'],
+      ['matsubase','06:47','06:47'],['uto','06:52','06:52'],
+      ['tomiai','06:56','06:56'],['kawashiri','06:59','07:00'],
+      ['nishi_kumamoto','07:02','07:02'],['kumamoto','07:07','07:11'],
+      ['kami_kumamoto','07:14','07:15'],['sojo_daigakumae','07:17','07:17'],
+      ['nishisato','07:20','07:21'],['ueki','07:25','07:25'],
+      ['tabaruzaka','07:29','07:30'],['konoha','07:33','07:33'],
+      ['higo_ikura','07:37','07:37'],['tamana','07:41','07:41'],
+      ['ohnoshita','07:45','07:45'],['nagasu','07:49',null]
+    ])
+  };
+  EXACT_BY_ORIGIN_TIME['kumamoto|07:49'] = {
+    trainNumber: '328M',
+    stops: buildExactRoute('kumamoto', 'ueki', 'up', [
+      ['kumamoto',null,'07:49'],['kami_kumamoto','07:53','07:53'],
+      ['sojo_daigakumae','07:56','07:56'],['nishisato','07:59','08:00'],
+      ['ueki','08:04',null]
+    ])
+  };
+  EXACT_BY_ORIGIN_TIME['kumamoto|08:30'] = {
+    trainNumber: '332M',
+    stops: buildExactRoute('kumamoto', 'tosu', 'up', [
+      ['kumamoto',null,'08:30'],['kami_kumamoto','08:33','08:34'],
+      ['sojo_daigakumae','08:36','08:36'],['nishisato','08:39','08:40'],
+      ['ueki','08:43','08:44'],['tabaruzaka','08:48','08:48'],
+      ['konoha','08:52','08:52'],['higo_ikura','08:56','08:56'],
+      ['tamana','08:59','09:00'],['ohnoshita','09:03','09:04'],
+      ['nagasu','09:08','09:08'],['minami_arao','09:12','09:12'],
+      ['arao','09:15','09:16'],['omuta','09:20','09:20'],
+      ['ginsui','09:23','09:24'],['yoshino','09:26','09:27'],
+      ['wataze','09:30','09:30'],['minami_setaka','09:33','09:34'],
+      ['setaka','09:37','09:37'],['chikugo_funagoya','09:40','09:40'],
+      ['hainuzuka','09:44','09:45'],['nishimuta','09:49','09:50'],
+      ['araki','09:53','09:53'],['kurume','09:58','09:59'],
+      ['hizen_asahi','10:02','10:03'],['tosu','10:07',null]
+    ])
+  };
+  EXACT_BY_ORIGIN_TIME['kumamoto|09:10'] = {
+    trainNumber: '334M',
+    stops: buildExactRoute('kumamoto', 'omuta', 'up', [
+      ['kumamoto',null,'09:10'],['kami_kumamoto','09:13','09:14'],
+      ['sojo_daigakumae','09:16','09:17'],['nishisato','09:20','09:20'],
+      ['ueki','09:24','09:24'],['tabaruzaka','09:28','09:29'],
+      ['konoha','09:32','09:33'],['higo_ikura','09:36','09:37'],
+      ['tamana','09:40','09:40'],['ohnoshita','09:44','09:44'],
+      ['nagasu','09:48','09:49'],['minami_arao','09:52','09:53'],
+      ['arao','09:56','09:56'],['omuta','10:01',null]
+    ])
+  };
+  EXACT_BY_ORIGIN_TIME['kumamoto|12:14'] = {
+    trainNumber: '342M',
+    stops: buildExactRoute('kumamoto', 'tamana', 'up', [
+      ['kumamoto',null,'12:14'],['kami_kumamoto','12:18','12:18'],
+      ['sojo_daigakumae','12:20','12:21'],['nishisato','12:24','12:24'],
+      ['ueki','12:28','12:29'],['tabaruzaka','12:33','12:34'],
+      ['konoha','12:37','12:38'],['higo_ikura','12:41','12:42'],
+      ['tamana','12:45',null]
+    ])
+  };
+  EXACT_BY_ORIGIN_TIME['kumamoto|15:23'] = {
+    trainNumber: '356M',
+    stops: buildExactRoute('kumamoto', 'tosu', 'up', [
+      ['kumamoto',null,'15:23'],['kami_kumamoto','15:27','15:27'],
+      ['sojo_daigakumae','15:29','15:30'],['nishisato','15:33','15:33'],
+      ['ueki','15:37','15:37'],['tabaruzaka','15:41','15:42'],
+      ['konoha','15:45','15:46'],['higo_ikura','15:49','15:50'],
+      ['tamana','15:53','15:53'],['ohnoshita','15:57','15:57'],
+      ['nagasu','16:01','16:02'],['minami_arao','16:05','16:06'],
+      ['arao','16:09','16:09'],['omuta','16:13','16:14'],
+      ['ginsui','16:17','16:18'],['yoshino','16:20','16:21'],
+      ['wataze','16:23','16:24'],['minami_setaka','16:27','16:28'],
+      ['setaka','16:30','16:31'],['chikugo_funagoya','16:33','16:34'],
+      ['hainuzuka','16:37','16:38'],['nishimuta','16:41','16:42'],
+      ['araki','16:45','16:45'],['kurume','16:50','16:51'],
+      ['hizen_asahi','16:54','16:55'],['tosu','16:59',null]
+    ])
+  };
+
+  // 熊本より南側を始発とする上り列車。列車詳細の始発駅を維持。
+  const INTERMEDIATE_UP_DEPARTURES = [
+    ['uto','06:04','omuta','local','5320M'],
+    ['arisa','06:37','nagasu','local','5322M']
   ];
 
   const DESTINATION_NAMES = {};
@@ -581,7 +720,7 @@ const TrainGame = window.TrainGame;
     const destinationId = departure[1];
     const type = departure[2];
     const exact = EXACT_BY_ORIGIN_TIME[originId + '|' + time] || null;
-    const prefix = originId === 'hakata' ? 'H-' : originId === 'yatsushiro' ? 'Y-' : 'K-';
+    const prefix = originId.slice(0, 1).toUpperCase() + '-';
     const id = exact ? exact.trainNumber : prefix + time.replace(':','') + '-' + (index + 1);
     const stops = exact
       ? exact.stops
@@ -616,6 +755,15 @@ const TrainGame = window.TrainGame;
   });
   KUMAMOTO_UP_DEPARTURES.forEach(function(departure, index) {
     BASE_TRAINS.push(makeDepartureTrain('kumamoto', departure, index, 'up'));
+  });
+  INTERMEDIATE_UP_DEPARTURES.forEach(function(departure, index) {
+    const originId = departure[0];
+    BASE_TRAINS.push(makeDepartureTrain(
+      originId,
+      [departure[1], departure[2], departure[3], departure[4]],
+      index,
+      'up'
+    ));
   });
 
   const DIFFICULTIES = {
