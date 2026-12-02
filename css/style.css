@@ -183,6 +183,8 @@ body {
   width: 100%;
   height: 100%;
   display: block;
+  touch-action: none;
+  cursor: grab;
 }
 
 /* カラー凡例バー (左下フロート) */
