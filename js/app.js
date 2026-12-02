@@ -154,9 +154,9 @@ scaleDownButton.onclick=()=>setScale(PX_HOUR/1.4);
 scaleUpButton.onclick=()=>setScale(PX_HOUR*1.4);
 scaleResetButton.onclick=()=>setScale(DEFAULT_PX_HOUR);
 function setDistanceScale(next){
- const center=height/2, anchorKm=((center-TOP-panY)/(BASE_H*DIST_SCALE))*154.1;
+ const center=height/2, anchorKm=((center-TOP-panY)/(BASE_H*DIST_SCALE))*MAX_KM;
  DIST_SCALE=Math.max(DEFAULT_DIST_SCALE*0.65,Math.min(DEFAULT_DIST_SCALE*3.5,next));
- panY=center-TOP-(anchorKm/154.1)*BASE_H*DIST_SCALE;
+ panY=center-TOP-(anchorKm/MAX_KM)*BASE_H*DIST_SCALE;
  updateScaleLabel();clamp();render();
 }
 document.getElementById("distanceScaleDown").onclick=()=>setDistanceScale(DIST_SCALE/1.25);
