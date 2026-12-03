@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>豊肥本線（熊本〜肥後大津） 運行ダイヤグラム</title>
   <meta name="description" content="豊肥本線 熊本〜肥後大津間の駅と列車スジを表示するダイヤグラム">
-  <link rel="stylesheet" href="css/style.css?v=game-clock-skip-20261203">
+  <link rel="stylesheet" href="css/style.css?v=game-speed-20261203">
 </head>
 <body>
   <header class="header">
@@ -19,6 +19,7 @@
       <div class="stat-item"><span class="stat-label">駅数</span><span class="stat-value">12駅</span></div>
     </div>
     <div class="header-actions">
+      <div class="game-speed-controls" aria-label="ゲーム時間の進行速度"><label for="gameSpeed">時間速度</label><select id="gameSpeed" class="game-speed-select"><option value="1">1倍</option><option value="10">10倍</option><option value="60">60倍</option><option value="600">600倍</option></select></div>
       <div class="time-scale-controls" aria-label="時間の縮尺"><span>時間縮尺</span><button class="btn btn-outline" id="scaleDown" type="button" aria-label="時間縮尺を縮小">−</button><strong id="scaleLabel">1.0倍</strong><button class="btn btn-outline" id="scaleUp" type="button" aria-label="時間縮尺を拡大">＋</button><button class="btn btn-outline" id="scaleReset" type="button">標準</button></div>
       <div class="time-scale-controls" aria-label="駅間距離の縮尺"><span>駅間隔</span><button class="btn btn-outline" id="distanceScaleDown" type="button" aria-label="駅間隔を縮小">−</button><strong id="distanceScaleLabel">1.0倍</strong><button class="btn btn-outline" id="distanceScaleUp" type="button" aria-label="駅間隔を拡大">＋</button><button class="btn btn-outline" id="distanceScaleReset" type="button">標準</button></div>
     </div>
@@ -36,6 +37,6 @@
   </main>
   <div id="stationHint" class="station-hint" role="status" aria-live="polite"></div>
   <script src="js/data.js?v=express-refuge-wait-20261203"></script>
-  <script src="js/app.js?v=game-clock-skip-20261203"></script>
+  <script src="js/app.js?v=game-speed-20261203"></script>
 </body>
 </html>
