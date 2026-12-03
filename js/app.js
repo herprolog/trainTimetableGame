@@ -125,7 +125,8 @@ function buildSchedules(){
  });
  return schedules;
 }
-function trains(){return buildSchedules();}
+let scheduleCache=null;
+function trains(){if(!scheduleCache)scheduleCache=buildSchedules();return scheduleCache;}
 
 // 列車が1本も運行区間内にいない場合、次の発車時刻へのスキップを提示する。
 function updateSkipButton(schedules,now){
@@ -319,6 +320,8 @@ window.addEventListener("keydown",e=>{
 });
 window.addEventListener("resize",resize);
 resize();
-// 250msごとにゲーム内時計を更新する（ゲーム内時間は実時間と同じ速さで進む）。
-window.setInterval(render,250);
+// requestAnimationFrameで毎フレーム描画し、高倍率でも列車と時刻線を滑らかに動かす。
+// 時刻計算はperformance.now()基準なので、描画頻度を上げてもゲーム内の進行速度は変わらない。
+function animationFrame(){render();window.requestAnimationFrame(animationFrame);}
+window.requestAnimationFrame(animationFrame);
 })();
