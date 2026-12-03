@@ -132,7 +132,8 @@ let scheduleCache=null,scheduleCacheKey="";
 function visibleDayRange(){
  const visibleStart=START-panX/PX_HOUR*3600;
  const visibleEnd=START+(width-LEFT-panX)/PX_HOUR*3600;
- return {first:Math.max(0,Math.floor((visibleStart-START)/86400)-1),last:Math.max(0,Math.floor((visibleEnd-START)/86400)+1)};
+ const horizon=Math.max(visibleEnd,currentTimeSeconds());
+ return {first:Math.max(0,Math.floor((visibleStart-START)/86400)-1),last:Math.max(0,Math.floor((horizon-START)/86400)+1)};
 }
 function trains(){
  const range=visibleDayRange(),key=range.first+":"+range.last;
