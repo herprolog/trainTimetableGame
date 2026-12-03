@@ -11,11 +11,13 @@ const colors={local:"#111827",rapid:"#1d4ed8",express:"#b91c1c"};
 function timeSeconds(t){const p=t.split(":").map(Number);let s=p[0]*3600+p[1]*60+(p[2]?Number(p[2]):0); if(s<START)s+=24*3600;return s;}
 function fmt(sec){const m=Math.round(sec/60),h=Math.floor(m/60),mm=m%60;return String(((h%24)+24)%24).padStart(2,"0")+":"+String(mm%60).padStart(2,"0");}
 function fmtGrid(sec){const day=Math.floor(sec/86400),time=((sec%86400)+86400)%86400;if(time===0&&day!==0)return (day>0?"+"+day:""+day)+"日 00:00";return fmt(sec);}
+function currentTimeSeconds(){const now=new Date();let sec=now.getHours()*3600+now.getMinutes()*60+now.getSeconds()+now.getMilliseconds()/1000;if(sec<START)sec+=86400;return sec;}
+function currentTimeText(){const now=new Date();return "現在時刻 "+[now.getHours(),now.getMinutes(),now.getSeconds()].map(v=>String(v).padStart(2,"0")).join(":");}
 function resize(){
  const r=canvas.getBoundingClientRect(),oldDefault=DEFAULT_PX_HOUR;
  width=r.width;height=r.height;dpr=window.devicePixelRatio||1;
  DEFAULT_PX_HOUR=Math.max(100,(width-LEFT)/5);
- if(!PX_HOUR){PX_HOUR=DEFAULT_PX_HOUR;panX=0;}
+ if(!PX_HOUR){PX_HOUR=DEFAULT_PX_HOUR;panX=(width-LEFT)/2-((currentTimeSeconds()-START)/3600)*PX_HOUR;}
  if(!initialized){DEFAULT_DIST_SCALE=Math.max(0.2,Math.min(1,(height-TOP-36)/BASE_H));DIST_SCALE=DEFAULT_DIST_SCALE;initialized=true;}
  else if(oldDefault&&Math.abs(DEFAULT_PX_HOUR-oldDefault)>1){PX_HOUR=DEFAULT_PX_HOUR*(PX_HOUR/oldDefault);}
  canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -180,6 +182,15 @@ function render(){
   ctx.setLineDash([]);ctx.fillStyle="#b45309";ctx.font="bold 10px sans-serif";
   ctx.textAlign="center";ctx.textBaseline="bottom";ctx.fillText("待避",(x1+x2)/2,y-3);ctx.restore();
  }));
+ // 現在時刻：端末の実時刻に同期し、時間軸上を実時間と同じ速度で進める
+ const nowSeconds=currentTimeSeconds(),nowX=xTime(nowSeconds);
+ if(nowX>=LEFT&&nowX<=width){
+  ctx.save();ctx.strokeStyle="rgba(255,255,255,.95)";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(nowX,0);ctx.lineTo(nowX,height-14);ctx.stroke();
+  ctx.strokeStyle="#dc2626";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(nowX,0);ctx.lineTo(nowX,height-14);ctx.stroke();
+  const label=currentTimeText();ctx.font="bold 11px sans-serif";const labelWidth=ctx.measureText(label).width+12;
+  const labelX=Math.max(LEFT+2,Math.min(width-labelWidth-2,nowX+5));
+  ctx.fillStyle="#dc2626";ctx.fillRect(labelX,22,labelWidth,19);ctx.fillStyle="#fff";ctx.textAlign="left";ctx.textBaseline="middle";ctx.fillText(label,labelX+6,31.5);ctx.restore();
+ }
  // left fixed station-name column, rendered last to cover scrolling grid
  ctx.fillStyle="#f8fafc";ctx.fillRect(0,0,LEFT,height);
  ctx.strokeStyle="#cbd5e1";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(LEFT,0);ctx.lineTo(LEFT,height);ctx.stroke();
@@ -272,4 +283,6 @@ window.addEventListener("keydown",e=>{
 });
 window.addEventListener("resize",resize);
 resize();
+// 250msごとに現在時刻線を更新。時刻の進み方は端末の実時計に同期する。
+window.setInterval(render,250);
 })();
