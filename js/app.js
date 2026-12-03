@@ -33,7 +33,7 @@ function clamp(){
  const minY=Math.min(0,height-contentHeight-8);
  panY=Math.max(minY,Math.min(30,panY));
  const minPanX=width-LEFT-(END-START)/3600*PX_HOUR;
- panX=Math.max(minPanX,Math.min(0,panX));
+ panX=Math.max(minPanX,Math.min((width-LEFT)/2,panX));
 }
 function buildSchedules(){
  const schedules=D.exactTrains.map((tr,i)=>{
