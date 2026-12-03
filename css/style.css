@@ -754,3 +754,12 @@ body {
   pointer-events:none;white-space:nowrap;
 }
 .station-hint.visible{display:block}
+
+
+/* 列車がいない時間帯に次の発車まで進める */
+.skip-train-button{
+  position:absolute;left:50%;bottom:64px;transform:translateX(-50%);
+  z-index:16;padding:11px 18px;font-size:13px;
+  box-shadow:0 3px 12px rgba(15,23,42,.18);
+}
+@media(max-width:600px){.skip-train-button{bottom:72px;width:max-content;max-width:calc(100% - 24px);font-size:12px}}
