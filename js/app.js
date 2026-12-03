@@ -33,12 +33,15 @@ function clamp(){
  const contentHeight=TOP+BASE_H*DIST_SCALE;
  const minY=Math.min(0,height-contentHeight-8);
  panY=Math.max(minY,Math.min(30,panY));
- const minPanX=width-LEFT-(END-START)/3600*PX_HOUR;
- panX=Math.max(minPanX,Math.min((width-LEFT)/2,panX));
+ // 右方向（未来側）は上限を設けず、翌日以降へ無制限に移動できる。
+ panX=Math.min((width-LEFT)/2,panX);
 }
-function buildSchedules(){
- const schedules=D.exactTrains.map((tr,i)=>{
-  const raw=tr.path.map(([id,time])=>({id,time:timeSeconds(time)})).filter(p=>stationById.has(p.id));
+function buildSchedules(firstDay,lastDay){
+ const sourceTrains=[];
+ for(let day=firstDay;day<=lastDay;day++)D.exactTrains.forEach((tr,i)=>sourceTrains.push({tr,i,day}));
+ const schedules=sourceTrains.map(({tr,i,day})=>{
+  const offset=day*86400;
+  const raw=tr.path.map(([id,time])=>({id,time:timeSeconds(time)+offset})).filter(p=>stationById.has(p.id));
   const route=[];
   if(!raw.length)return null;
   route.push({id:raw[0].id,baseArrival:raw[0].time,baseDeparture:raw[0].time,showDot:true});
@@ -59,7 +62,7 @@ function buildSchedules(){
    }
    route.push({id:next.id,baseArrival:next.time,baseDeparture:next.time,showDot:true});
   }
-  return {type:tr.type,name:tr.name,number:tr.number,direction:tr.direction,id:"exact-"+i,route,waits:new Map(),exact:true};
+  return {type:tr.type,name:tr.name,number:tr.number,direction:tr.direction,id:"day-"+day+"-exact-"+i,day,route,waits:new Map(),exact:true};
  }).filter(Boolean);
  function recalc(s){
   let delay=0;
@@ -125,8 +128,17 @@ function buildSchedules(){
  });
  return schedules;
 }
-let scheduleCache=null;
-function trains(){if(!scheduleCache)scheduleCache=buildSchedules();return scheduleCache;}
+let scheduleCache=null,scheduleCacheKey="";
+function visibleDayRange(){
+ const visibleStart=START-panX/PX_HOUR*3600;
+ const visibleEnd=START+(width-LEFT-panX)/PX_HOUR*3600;
+ return {first:Math.max(0,Math.floor((visibleStart-START)/86400)-1),last:Math.max(0,Math.floor((visibleEnd-START)/86400)+1)};
+}
+function trains(){
+ const range=visibleDayRange(),key=range.first+":"+range.last;
+ if(!scheduleCache||scheduleCacheKey!==key){scheduleCache=buildSchedules(range.first,range.last);scheduleCacheKey=key;}
+ return scheduleCache;
+}
 
 // 列車が1本も運行区間内にいない場合、次の発車時刻へのスキップを提示する。
 function updateSkipButton(schedules,now){
@@ -182,12 +194,14 @@ function render(){
  });
  // 折り返し接続：同じ編成が終着駅で方向転換すると考えられる列車同士を結ぶ
  const trainByNumber=new Map(D.exactTrains.map(t=>[t.number,t]));
- (D.turnbacks||[]).forEach(link=>{
+ const dayRange=visibleDayRange();
+ for(let day=dayRange.first;day<=dayRange.last;day++)(D.turnbacks||[]).forEach(link=>{
   const from=trainByNumber.get(link.from),to=trainByNumber.get(link.to);
   if(!from||!to||!from.path.length||!to.path.length)return;
   const station=stationById.get(link.station);if(!station)return;
-  const x1=xTime(timeSeconds(from.path[from.path.length-1][1]));
-  const x2=xTime(timeSeconds(to.path[0][1]));
+  const offset=day*86400;
+  const x1=xTime(timeSeconds(from.path[from.path.length-1][1])+offset);
+  const x2=xTime(timeSeconds(to.path[0][1])+offset);
   const y=yDist(station[2]);
   if(Math.max(x1,x2)<LEFT||Math.min(x1,x2)>width||y<0||y>height)return;
   ctx.save();ctx.strokeStyle="#64748b";ctx.lineWidth=2;ctx.setLineDash([3,3]);
