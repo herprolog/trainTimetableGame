@@ -9,12 +9,13 @@ const stationIndex=new Map(D.stationRows.map((s,i)=>[s[0],i]));
 const stationById=new Map(D.stationRows.map(s=>[s[0],s]));
 const colors={local:"#111827",rapid:"#1d4ed8",express:"#b91c1c"};
 // ゲーム内時計は画面を開いた瞬間に3:00から開始する。
-let gameClockBase=START, gameClockStartedAt=performance.now();
+let gameClockBase=START, gameClockStartedAt=performance.now(), gameSpeed=1;
 const skipButton=document.getElementById("skipToNextTrain");
+const gameSpeedSelect=document.getElementById("gameSpeed");
 function timeSeconds(t){const p=t.split(":").map(Number);let s=p[0]*3600+p[1]*60+(p[2]?Number(p[2]):0); if(s<START)s+=24*3600;return s;}
 function fmt(sec){const m=Math.round(sec/60),h=Math.floor(m/60),mm=m%60;return String(((h%24)+24)%24).padStart(2,"0")+":"+String(mm%60).padStart(2,"0");}
 function fmtGrid(sec){const day=Math.floor(sec/86400),time=((sec%86400)+86400)%86400;if(time===0&&day!==0)return (day>0?"+"+day:""+day)+"日 00:00";return fmt(sec);}
-function currentTimeSeconds(){return gameClockBase+(performance.now()-gameClockStartedAt)/1000;}
+function currentTimeSeconds(){return gameClockBase+(performance.now()-gameClockStartedAt)/1000*gameSpeed;}
 function currentTimeText(sec){const total=Math.floor(sec),h=Math.floor(total/3600)%24,m=Math.floor(total%3600/60),s=total%60;return "ゲーム時刻 "+[h,m,s].map(v=>String(v).padStart(2,"0")).join(":");}
 function resize(){
  const r=canvas.getBoundingClientRect(),oldDefault=DEFAULT_PX_HOUR;
@@ -139,6 +140,14 @@ function updateSkipButton(schedules,now){
  skipButton.classList.toggle("hidden",!canSkip);
  if(canSkip)skipButton.dataset.nextTime=String(next);
 }
+gameSpeedSelect.addEventListener("change",()=>{
+ const now=currentTimeSeconds();
+ gameClockBase=now;
+ gameClockStartedAt=performance.now();
+ gameSpeed=Number(gameSpeedSelect.value)||1;
+ render();
+});
+
 skipButton.addEventListener("click",()=>{
  const next=Number(skipButton.dataset.nextTime);
  if(!Number.isFinite(next)||next<=currentTimeSeconds())return;
