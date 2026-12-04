@@ -211,6 +211,7 @@ function render(){
  // train paths
  const renderedTrains=trains();
  const nowSeconds=currentTimeSeconds();
+ document.getElementById("scoreValue").textContent=String(Math.floor(Math.max(0,nowSeconds-START)/1200));
  updateSkipButton(renderedTrains,nowSeconds);
  renderedTrains.forEach(train=>{
   const path=train.path;if(path.length<2)return;
