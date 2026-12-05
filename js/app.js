@@ -65,6 +65,39 @@ function buildSchedules(firstDay,lastDay){
   }
   return {type:tr.type,name:tr.name,number:tr.number,direction:tr.direction,id:"day-"+day+"-exact-"+i,day,route,waits:new Map(),exact:true};
  }).filter(Boolean);
+
+ // 折り返し接続を列車の停車時刻に反映する。
+ // 元の時刻表データは変更せず、描画・運行計算用のrouteだけを調整する。
+ const scheduleByKey=new Map(schedules.map(s=>[s.day+":"+s.number,s]));
+ const turnbackFrom=new Set(),turnbackTo=new Set();
+ validatedTurnbacks().forEach(link=>{
+  const from=scheduleByKey.get(firstDay+":"+link.from);
+  const to=scheduleByKey.get(firstDay+":"+link.to);
+  if(!from||!to)return;
+  const arrivalStop=from.route[from.route.length-1];
+  const departureStop=to.route[0];
+  if(!arrivalStop||!departureStop||arrivalStop.id!==link.station||departureStop.id!==link.station)return;
+  // 前列車の到着から、後列車の出発までを同一駅での折り返し時間とする。
+  arrivalStop.baseDeparture=departureStop.baseDeparture;
+  departureStop.baseArrival=arrivalStop.baseArrival;
+  turnbackFrom.add(from.id);
+  turnbackTo.add(to.id);
+ });
+
+ schedules.forEach(s=>{
+  const first=s.route[0],last=s.route[s.route.length-1];
+  // 折り返しでない始発は、発車1分前から駅にいる。
+  // 特急の肥後大津は運行区間の端点にすぎず、実際の始発駅ではない。
+  if(!turnbackTo.has(s.id)&&!(s.type==="express"&&first.id==="higo_ozu")){
+   first.baseArrival=first.baseDeparture-60;
+  }
+  // 折り返しでない終着は、到着後1分間停車する。
+  // 特急は肥後大津より先から来て、また先へ向かうため端点扱いしない。
+  if(!turnbackFrom.has(s.id)&&!(s.type==="express"&&last.id==="higo_ozu")){
+   last.baseDeparture=last.baseArrival+60;
+  }
+ });
+
  // 単線区間で反対方向の列車が衝突する場合、待避停車ではなく行き違い可能駅で
  // 同時にすれ違うよう、特急の中間駅通過時刻を調整して駅間スジの傾きを変える。
  // 公式時刻表にある停車駅の時刻は固定し、補間で作った中間駅の時刻だけを調整する。
@@ -209,7 +242,12 @@ function validatedTurnbacks(){
   if(!from.direction||!to.direction||from.direction===to.direction)return false;
   if(from.type!==to.type)return false;
   if(usedFrom.has(link.from)||usedTo.has(link.to))return false;
-  const arrival=timeSeconds(last[1]),departure=timeSeconds(first[1]);
+  // 終着側は同駅の連続時刻の先頭を到着、始発側は連続時刻の末尾を出発とする。
+  let fromIndex=from.path.length-1;
+  while(fromIndex>0&&from.path[fromIndex-1][0]===link.station)fromIndex--;
+  let toIndex=0;
+  while(toIndex+1<to.path.length&&to.path[toIndex+1][0]===link.station)toIndex++;
+  const arrival=timeSeconds(from.path[fromIndex][1]),departure=timeSeconds(to.path[toIndex][1]);
   if(!Number.isFinite(arrival)||!Number.isFinite(departure)||departure<=arrival)return false;
   usedFrom.add(link.from);usedTo.add(link.to);
   return true;
