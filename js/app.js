@@ -161,7 +161,8 @@ function buildSchedules(firstDay,lastDay){
    const train=later.train,index=later.entry;
    if(index>0){
     const prev=train.route[index-1],point=train.route[index];
-    const maxDelta=Math.max(0,point.baseArrival+(point.timeOffset||0)-prev.baseDeparture-(prev.timeOffset||0)-1);
+    const next=train.route[index+1];
+    const maxDelta=Math.max(0,next.baseArrival+(next.timeOffset||0)-point.baseDeparture-(point.timeOffset||0)-1);
     const delta=Math.min(required,maxDelta);
     if(delta>0.01)applyOffsets(train,[[index,delta]]);
     else break;
@@ -169,7 +170,8 @@ function buildSchedules(firstDay,lastDay){
     const train2=earlier.train,index2=earlier.exit;
     if(index2<train2.route.length-1){
      const point=train2.route[index2],next=train2.route[index2+1];
-     const maxDelta=Math.max(0,next.baseArrival+(next.timeOffset||0)-point.baseDeparture-(point.timeOffset||0)-1);
+     const prev=train2.route[index2-1];
+     const maxDelta=Math.max(0,point.baseArrival+(point.timeOffset||0)-prev.baseDeparture-(prev.timeOffset||0)-1);
      const delta=Math.min(required,maxDelta);
      if(delta>0.01)applyOffsets(train2,[[index2,-delta]]);
      else break;
