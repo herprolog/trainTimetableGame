@@ -329,7 +329,7 @@ canvas.addEventListener("wheel",e=>{e.preventDefault();if(e.shiftKey||Math.abs(e
 canvas.addEventListener("pointerdown",e=>{dragging=true;pointerMoved=false;dragX=e.clientX;dragY=e.clientY;startPanX=panX;startPanY=panY;canvas.setPointerCapture(e.pointerId);canvas.style.cursor="grabbing";});
 canvas.addEventListener("pointermove",e=>{if(!dragging)return;if(Math.abs(e.clientX-dragX)>4||Math.abs(e.clientY-dragY)>4)pointerMoved=true;panX=startPanX+(e.clientX-dragX);panY=startPanY+(e.clientY-dragY);clamp();render();});
 canvas.addEventListener("pointerup",()=>{
- dragging=false;canvas.style.cursor="grab";
+ dragging=false;canvas.style.cursor="crosshair";suppressClick=pointerMoved;
 });
 // クリック位置に最も近いスジ、または停車点を選択する
 function pointSegmentDistance(px,py,x1,y1,x2,y2){
