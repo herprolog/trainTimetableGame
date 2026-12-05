@@ -81,7 +81,8 @@ function applyDelayEvent(train,event){
   const ratio=Math.max(0,Math.min(1,(event.time-from.departure)/span));
   const km=pointKm(from)+(pointKm(to)-pointKm(from))*ratio;
   const virtualStation=["delay-"+event.time,"遅延発生地点",km];
-  const anchor={id:virtualStation[0],virtualStation,arrival:event.time,departure:event.time,baseArrival:event.time,baseDeparture:event.time,showDot:false,dynamicAnchor:true,timeOffset:0};
+  const delayedAnchorTime=event.time+delay;
+  const anchor={id:virtualStation[0],virtualStation,arrival:delayedAnchorTime,departure:delayedAnchorTime,baseArrival:delayedAnchorTime,baseDeparture:delayedAnchorTime,showDot:false,dynamicAnchor:true,timeOffset:0};
   route.splice(i+1,0,anchor);
   for(let j=i+2;j<route.length;j++){
    route[j].arrival+=delay;
