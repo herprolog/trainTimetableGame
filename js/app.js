@@ -12,7 +12,7 @@ const colors={local:"#111827",rapid:"#1d4ed8",express:"#b91c1c"};
 // 遅延履歴は画面範囲の拡張でダイヤを再生成しても保持する。
 const delayEvents=[];
 let delayCountdown=-Math.log(Math.max(1e-9,Math.random()))*300;
-let lastAnimationGameTime=gameClockBase;
+let lastAnimationGameTime=START;
 const delayGraceUntil=START+30;
 let delayNoticeTimer=null;
 function pointStation(p){
