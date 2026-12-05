@@ -9,6 +9,108 @@ let selectedTrainId=null, selectedStopId=null;
 const stationIndex=new Map(D.stationRows.map((s,i)=>[s[0],i]));
 const stationById=new Map(D.stationRows.map(s=>[s[0],s]));
 const colors={local:"#111827",rapid:"#1d4ed8",express:"#b91c1c"};
+// 遅延履歴は画面範囲の拡張でダイヤを再生成しても保持する。
+const delayEvents=[];
+let delayCountdown=-Math.log(Math.max(1e-9,Math.random()))*300;
+let lastAnimationGameTime=gameClockBase;
+const delayGraceUntil=START+30;
+let delayNoticeTimer=null;
+function pointStation(p){
+ return p.virtualStation||stationById.get(p.id);
+}
+function pointKm(p){
+ const station=pointStation(p);
+ return station?station[2]:0;
+}
+function rebuildTrainPath(train){
+ train.path=[];
+ train.waitSegments=[];
+ train.route.forEach((p,i)=>{
+  const station=pointStation(p),wait=train.waits.get(i)||0;
+  if(!station)return;
+  train.path.push({station,time:p.arrival,showDot:p.showDot});
+  if(p.departure>p.arrival)train.path.push({station,time:p.departure,showDot:false});
+  if(wait){
+   train.waitSegments.push({station,start:p.waitStart,end:p.waitEnd});
+   train.path.push({station,time:p.waitEnd,showDot:false});
+  }
+ });
+}
+function findDelayPosition(train,now){
+ for(let i=0;i<train.route.length;i++){
+  const p=train.route[i];
+  if(p.showDot&&now>=p.arrival&&now<p.departure)return {kind:"stationary",index:i};
+ }
+ for(let i=0;i<train.route.length-1;i++){
+  const p=train.route[i],q=train.route[i+1];
+  if(now>=p.departure&&now<q.arrival)return {kind:"running",index:i};
+ }
+ return null;
+}
+function shortenFutureDwells(train,startIndex){
+ for(let i=startIndex;i<train.route.length;i++){
+  const p=train.route[i];
+  if(!p.showDot)continue;
+  const dwell=p.departure-p.arrival;
+  if(dwell<=60)continue;
+  const reduction=dwell-60;
+  p.departure-=reduction;
+  for(let j=i+1;j<train.route.length;j++){
+   train.route[j].arrival-=reduction;
+   train.route[j].departure-=reduction;
+  }
+ }
+}
+function applyDelayEvent(train,event){
+ const state=findDelayPosition(train,event.time);
+ if(!state)return false;
+ const route=train.route,delay=event.minutes*60,i=state.index;
+ if(state.kind==="stationary"){
+  route[i].departure+=delay;
+  for(let j=i+1;j<route.length;j++){
+   route[j].arrival+=delay;
+   route[j].departure+=delay;
+  }
+  shortenFutureDwells(train,i+1);
+ }else{
+  const from=route[i],to=route[i+1];
+  const span=to.arrival-from.departure;
+  if(span<=0)return false;
+  const ratio=Math.max(0,Math.min(1,(event.time-from.departure)/span));
+  const km=pointKm(from)+(pointKm(to)-pointKm(from))*ratio;
+  const virtualStation=["delay-"+event.time,"遅延発生地点",km];
+  const anchor={id:virtualStation[0],virtualStation,arrival:event.time,departure:event.time,baseArrival:event.time,baseDeparture:event.time,showDot:false,dynamicAnchor:true,timeOffset:0};
+  route.splice(i+1,0,anchor);
+  for(let j=i+2;j<route.length;j++){
+   route[j].arrival+=delay;
+   route[j].departure+=delay;
+  }
+  shortenFutureDwells(train,i+2);
+ }
+ rebuildTrainPath(train);
+ return true;
+}
+function randomDelayMinutes(){
+ // 指数分布で短い遅延ほど起こりやすくし、1〜60分に収める。
+ return Math.min(60,1+Math.floor(-Math.log(Math.max(1e-9,1-Math.random()))*8));
+}
+function activeDelayTargets(schedules,now){
+ const targets=[];
+ schedules.forEach(train=>{
+  if(!train.route.length||now<train.route[0].arrival||now>=train.route[train.route.length-1].departure)return;
+  const state=findDelayPosition(train,now);
+  if(state)targets.push({train,state});
+ });
+ return targets;
+}
+function showDelayNotice(train,minutes){
+ const notice=document.getElementById("delayNotice");
+ if(!notice)return;
+ notice.textContent=train.number+" に遅延が発生（+"+minutes+"分）｜時間速度を1倍に戻しました";
+ notice.classList.remove("hidden");
+ if(delayNoticeTimer)clearTimeout(delayNoticeTimer);
+ delayNoticeTimer=setTimeout(()=>notice.classList.add("hidden"),4500);
+}
 // ゲーム内時計は画面を開いた瞬間に3:00から開始する。
 let gameClockBase=START, gameClockStartedAt=performance.now(), gameSpeed=1;
 const skipButton=document.getElementById("skipToNextTrain");
@@ -173,17 +275,8 @@ function buildSchedules(firstDay,lastDay){
  }
  schedules.forEach(recalc);
  schedules.forEach(s=>{
-  s.path=[];
-  s.waitSegments=[];
-  s.route.forEach((p,i)=>{
-   const station=stationById.get(p.id),wait=s.waits.get(i)||0;
-   s.path.push({station,time:p.arrival,showDot:p.showDot});
-   if(p.baseDeparture>p.baseArrival)s.path.push({station,time:p.baseDeparture+(p.arrival-p.baseArrival),showDot:false});
-   if(wait){
-    s.waitSegments.push({station,start:p.waitStart,end:p.waitEnd});
-    s.path.push({station,time:p.waitEnd,showDot:false});
-   }
-  });
+  delayEvents.filter(event=>event.trainId===s.id).sort((a,b)=>a.time-b.time).forEach(event=>applyDelayEvent(s,event));
+  rebuildTrainPath(s);
  });
  return schedules;
 }
@@ -218,6 +311,7 @@ gameSpeedSelect.addEventListener("change",()=>{
  gameClockBase=now;
  gameClockStartedAt=performance.now();
  gameSpeed=Number(gameSpeedSelect.value)||1;
+ lastAnimationGameTime=now;
  render();
 });
 
@@ -226,6 +320,7 @@ skipButton.addEventListener("click",()=>{
  if(!Number.isFinite(next)||next<=currentTimeSeconds())return;
  gameClockBase=next;
  gameClockStartedAt=performance.now();
+ lastAnimationGameTime=next;
  panX=(width-LEFT)/2-((next-START)/3600)*PX_HOUR;
  clamp();render();
 });
@@ -484,6 +579,34 @@ window.addEventListener("resize",resize);
 resize();
 // requestAnimationFrameで毎フレーム描画し、高倍率でも列車と時刻線を滑らかに動かす。
 // 時刻計算はperformance.now()基準なので、描画頻度を上げてもゲーム内の進行速度は変わらない。
-function animationFrame(){render();window.requestAnimationFrame(animationFrame);}
+function animationFrame(){
+ const now=currentTimeSeconds();
+ const elapsed=Math.max(0,now-lastAnimationGameTime);
+ lastAnimationGameTime=now;
+ if(now>=delayGraceUntil&&elapsed>0){
+  const targets=activeDelayTargets(trains(),now);
+  if(targets.length){
+   delayCountdown-=elapsed;
+   if(delayCountdown<=0){
+    const selected=targets[Math.floor(Math.random()*targets.length)];
+    const event={trainId:selected.train.id,time:now,minutes:randomDelayMinutes()};
+    if(applyDelayEvent(selected.train,event)){
+     delayEvents.push(event);
+     gameClockBase=now;
+     gameClockStartedAt=performance.now();
+     gameSpeed=1;
+     gameSpeedSelect.value="1";
+     lastAnimationGameTime=now;
+     showDelayNotice(selected.train,event.minutes);
+     delayCountdown=-Math.log(Math.max(1e-9,Math.random()))*300;
+    }else{
+     delayCountdown=-Math.log(Math.max(1e-9,Math.random()))*300;
+    }
+   }
+  }
+ }
+ render();
+ window.requestAnimationFrame(animationFrame);
+}
 window.requestAnimationFrame(animationFrame);
 })();
