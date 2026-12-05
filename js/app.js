@@ -64,22 +64,125 @@ function buildSchedules(firstDay,lastDay){
   }
   return {type:tr.type,name:tr.name,number:tr.number,direction:tr.direction,id:"day-"+day+"-exact-"+i,day,route,waits:new Map(),exact:true};
  }).filter(Boolean);
+ // 駅間の走行時間を調整し、単線区間で反対方向の列車が同時進入しないようにする。
+ // 公式時刻表の時刻を初期値とし、駅での待避・追加停車は作らず、駅間スジの傾きだけを変える。
+ schedules.forEach(s=>s.route.forEach(p=>{p.timeOffset=0;}));
+ const safetyBuffer=30;
+ function applyOffsets(s,changes){
+  const next=s.route.map(p=>p.timeOffset||0);
+  changes.forEach(([index,delta])=>{next[index]+=delta;});
+  for(let i=0;i<s.route.length;i++){
+   const p=s.route[i],arrival=p.baseArrival+next[i],departure=p.baseDeparture+next[i];
+   if(departure<arrival-0.001)return false;
+   if(i<s.route.length-1){
+    const nextArrival=s.route[i+1].baseArrival+next[i+1];
+    if(nextArrival-departure<1)return false;
+   }
+  }
+  s.route.forEach((p,i)=>{p.timeOffset=next[i];});
+  return true;
+ }
+ function shiftAtEntry(s,index,delta){
+  if(index<=0)return null;
+  const changes=[];
+  for(let i=1;i<=index;i++)changes.push([i,delta*i/index]);
+  return changes;
+ }
+ function shiftAtExit(s,index,delta){
+  const last=s.route.length-1;
+  if(index>=last)return null;
+  const changes=[];
+  for(let i=index;i<last;i++)changes.push([i,delta*(last-i)/(last-index)]);
+  return changes;
+ }
  function recalc(s){
-  let delay=0;
-  s.route.forEach((p,i)=>{
-   p.arrival=p.baseArrival+delay;
-   p.departure=p.baseDeparture+delay;
-   const wait=s.waits.get(i)||0;
+  s.route.forEach(p=>{
+   const offset=p.timeOffset||0;
+   p.arrival=p.baseArrival+offset;
+   p.departure=p.baseDeparture+offset;
    p.waitStart=p.departure;
-   p.waitEnd=p.departure+wait;
-   p.departure=p.waitEnd;
-   if(wait)delay+=wait;
+   p.waitEnd=p.departure;
   });
  }
+ function findConflict(){
+  schedules.forEach(recalc);
+  for(let a=0;a<schedules.length;a++){
+   const A=schedules[a];
+   for(let b=a+1;b<schedules.length;b++){
+    const B=schedules[b];
+    if(A.direction===B.direction)continue;
+    for(let k=0;k<A.route.length-1;k++){
+     const p=A.route[k],q=A.route[k+1];
+     const ia=stationIndex.get(p.id),ib=stationIndex.get(q.id);
+     const lo=Math.min(ia,ib),hi=Math.max(ia,ib);
+     const m=B.route.findIndex((v,j)=>j<B.route.length-1&&Math.min(stationIndex.get(v.id),stationIndex.get(B.route[j+1].id))===lo&&Math.max(stationIndex.get(v.id),stationIndex.get(B.route[j+1].id))===hi);
+     if(m<0)continue;
+     const bp=B.route[m],bq=B.route[m+1];
+     const aStart=p.departure,aEnd=q.arrival,bStart=bp.departure,bEnd=bq.arrival;
+     if(!(aStart<bEnd+safetyBuffer&&bStart<aEnd+safetyBuffer))continue;
+     const aEnteredFirst=aStart<=bStart;
+     const earlier=aEnteredFirst?{train:A,exit:k+1,start:aStart,end:aEnd}:{train:B,exit:m+1,start:bStart,end:bEnd};
+     const later=aEnteredFirst?{train:B,entry:m,start:bStart,end:bEnd}:{train:A,entry:k,start:aStart,end:aEnd};
+     const required=earlier.end+safetyBuffer-later.start;
+     if(required<=0)continue;
+     return {earlier,later,required,segment:[lo,hi]};
+    }
+   }
+  }
+  return null;
+ }
+ // 競合する区間ごとに、後から進入する列車の進入を遅らせるか、
+ // 先に進入した列車の退出を早める。変更量は前後の駅へ滑らかに分散する。
+ // 各駅の到着・出発を同量だけ移動するため、停車時間は増えない。
+ for(let iteration=0;iteration<5000;iteration++){
+  const conflict=findConflict();
+  if(!conflict)break;
+  const {earlier,later,required}=conflict;
+  const options=[];
+  const delayChanges=shiftAtEntry(later.train,later.entry,required);
+  if(delayChanges){
+   const trial=delayChanges.map(([i,d])=>[i,d]);
+   const old=later.train.route.map(p=>p.timeOffset||0);
+   if(applyOffsets(later.train,trial)){
+    options.push({kind:"delay",changes:trial,score:trial.reduce((sum,x)=>sum+Math.abs(x[1]),0)});
+    later.train.route.forEach((p,i)=>{p.timeOffset=old[i];});
+   }
+  }
+  const advanceChanges=shiftAtExit(earlier.train,earlier.exit,-required);
+  if(advanceChanges){
+   const old=earlier.train.route.map(p=>p.timeOffset||0);
+   if(applyOffsets(earlier.train,advanceChanges)){
+    options.push({kind:"advance",changes:advanceChanges,score:advanceChanges.reduce((sum,x)=>sum+Math.abs(x[1]),0)});
+    earlier.train.route.forEach((p,i)=>{p.timeOffset=old[i];});
+   }
+  }
+  if(!options.length){
+   // どちらにも十分な余裕がない場合は、時刻変更を局所化して最小限の速度調整を試みる。
+   const train=later.train,index=later.entry;
+   if(index>0){
+    const prev=train.route[index-1],point=train.route[index];
+    const maxDelta=Math.max(0,point.baseArrival+(point.timeOffset||0)-prev.baseDeparture-(prev.timeOffset||0)-1);
+    const delta=Math.min(required,maxDelta);
+    if(delta>0.01)applyOffsets(train,[[index,delta]]);
+    else break;
+   }else{
+    const train2=earlier.train,index2=earlier.exit;
+    if(index2<train2.route.length-1){
+     const point=train2.route[index2],next=train2.route[index2+1];
+     const maxDelta=Math.max(0,next.baseArrival+(next.timeOffset||0)-point.baseDeparture-(point.timeOffset||0)-1);
+     const delta=Math.min(required,maxDelta);
+     if(delta>0.01)applyOffsets(train2,[[index2,-delta]]);
+     else break;
+    }else break;
+   }
+  }else{
+   options.sort((a,b)=>a.score-b.score);
+   const selected=options[0];
+   if(selected.kind==="delay")applyOffsets(later.train,selected.changes);
+   else applyOffsets(earlier.train,selected.changes);
+  }
+ }
  schedules.forEach(recalc);
- // 元の公式時刻表を優先し、自動的な待避・追加遅延は発生させない。
- // 各列車の駅時刻は exactTrains の値をそのまま使用する。
- // 中間駅の通過時刻だけを、前後の公式時刻と駅間距離から補間する。
  schedules.forEach(s=>{
   s.path=[];
   s.waitSegments=[];
