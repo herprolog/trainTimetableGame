@@ -79,38 +79,49 @@ function buildSchedules(firstDay,lastDay){
  schedules.forEach(recalc);
  const buffer=30;
  for(let iteration=0;iteration<300;iteration++){
-  let conflict=null;
-  for(let a=0;a<schedules.length&&!conflict;a++){
+  // その時点で発生している全ての衝突を調べ、同じ列車・同じ待避駅で
+  // 解消できるものは必要時間をまとめる。検出順による待避の増殖を防ぐ。
+  const candidates=new Map();
+  for(let a=0;a<schedules.length;a++){
    const A=schedules[a];
-   for(let b=a+1;b<schedules.length&&!conflict;b++){
+   for(let b=a+1;b<schedules.length;b++){
     const B=schedules[b];
-    if(A.direction===B.direction|| (A.type!=="express"&&B.type!=="express"))continue;
-    for(let k=0;k<A.route.length-1&&!conflict;k++){
+    if(A.direction===B.direction||(A.type!=="express"&&B.type!=="express"))continue;
+    for(let k=0;k<A.route.length-1;k++){
      const p=A.route[k],q=A.route[k+1],ia=stationIndex.get(p.id),ib=stationIndex.get(q.id);
      const lo=Math.min(ia,ib),hi=Math.max(ia,ib);
      const m=B.route.findIndex((v,j)=>j<B.route.length-1&&Math.min(stationIndex.get(v.id),stationIndex.get(B.route[j+1].id))===lo&&Math.max(stationIndex.get(v.id),stationIndex.get(B.route[j+1].id))===hi);
      if(m<0)continue;
      const aStart=p.departure,aEnd=q.arrival,bStart=B.route[m].departure,bEnd=B.route[m+1].arrival;
-     if(aStart<bEnd+buffer&&bStart<aEnd+buffer){
-      let target;
-      if(A.type==="express"&&B.type!=="express")target=A;
-      else if(B.type==="express"&&A.type!=="express")target=B;
-      else target=aStart>=bStart?A:B;
-      const targetIsA=target===A,segmentPos=targetIsA?k:m,otherEnd=targetIsA?bEnd:aEnd,targetStart=targetIsA?aStart:bStart;
-      let waitPos=-1;
-      for(let z=segmentPos;z>=0;z--){
-       const f=D.stationFacilities&&D.stationFacilities[target.route[z].id];
-       if(f&&f.passing){waitPos=z;break;}
-      }
-      if(waitPos<0)continue;
-      conflict={target,waitPos,delay:Math.max(1,otherEnd+buffer-targetStart)};
+     if(!(aStart<bEnd+buffer&&bStart<aEnd+buffer))continue;
+     // 従来どおり特急側を待避させる。特急同士の場合は後から進入する列車を対象にする。
+     let target;
+     if(A.type==="express"&&B.type!=="express")target=A;
+     else if(B.type==="express"&&A.type!=="express")target=B;
+     else target=aStart>=bStart?A:B;
+     const targetIsA=target===A,segmentPos=targetIsA?k:m;
+     const otherEnd=targetIsA?bEnd:aEnd,targetStart=targetIsA?aStart:bStart;
+     const required=Math.max(1,otherEnd+buffer-targetStart);
+     // 既存の待避駅を優先して再利用し、待避箇所が増えないようにする。
+     let waitPositions=[];
+     for(let z=segmentPos;z>=0;z--){
+      const facility=D.stationFacilities&&D.stationFacilities[target.route[z].id];
+      if(facility&&facility.passing)waitPositions.push(z);
      }
+     if(!waitPositions.length)continue;
+     const existing=waitPositions.find(z=>target.waits.has(z));
+     const waitPos=existing!==undefined?existing:waitPositions[0];
+     const key=target.id+"@"+waitPos;
+     const previous=candidates.get(key);
+     if(!previous||required>previous.delay)candidates.set(key,{target,waitPos,delay:required,existing:target.waits.has(waitPos)});
     }
    }
   }
-  if(!conflict)break;
-  const oldWait=conflict.target.waits.get(conflict.waitPos)||0;
-  conflict.target.waits.set(conflict.waitPos,oldWait+conflict.delay);
+  if(!candidates.size)break;
+  // 先に既存待避の延長で解消できるものを選び、その中では追加時間が最小のものを選ぶ。
+  const best=[...candidates.values()].sort((a,b)=>(Number(b.existing)-Number(a.existing))||(a.delay-b.delay))[0];
+  const oldWait=best.target.waits.get(best.waitPos)||0;
+  best.target.waits.set(best.waitPos,oldWait+best.delay);
   schedules.forEach(recalc);
  }
  schedules.forEach(s=>{
