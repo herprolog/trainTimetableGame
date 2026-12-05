@@ -4,7 +4,7 @@ const D=window.RAIL_DATA, canvas=document.getElementById("diagramCanvas"), ctx=c
 const LEFT=120, TOP=40, BASE_H=2200, MAX_KM=22.6, START=3*3600, END=27*3600;
 let PX_HOUR=0, DEFAULT_PX_HOUR=0, DIST_SCALE=1, DEFAULT_DIST_SCALE=1, initialized=false;
 let panX=-2*PX_HOUR, panY=0, dragging=false, dragX=0, dragY=0, startPanX=0, startPanY=0;
-let width=0,height=0,dpr=1, pointerMoved=false, suppressClick=false, hintTimer=null;
+let width=0,height=0,dpr=1, pointerMoved=false, suppressClick=false, hintTimer=null;\nlet selectedTrainId=null, selectedStopId=null;
 const stationIndex=new Map(D.stationRows.map((s,i)=>[s[0],i]));
 const stationById=new Map(D.stationRows.map(s=>[s[0],s]));
 const colors={local:"#111827",rapid:"#1d4ed8",express:"#b91c1c"};
@@ -280,6 +280,18 @@ function render(){
   ctx.setLineDash([]);ctx.fillStyle="#b45309";ctx.font="bold 10px sans-serif";
   ctx.textAlign="center";ctx.textBaseline="bottom";ctx.fillText("待避",(x1+x2)/2,y-3);ctx.restore();
  }));
+ // 選択中の列車を強調表示
+ if(selectedTrainId){
+  const selected=renderedTrains.find(train=>train.id===selectedTrainId);
+  if(selected&&selected.path.length>1){
+   ctx.save();ctx.strokeStyle="#0f172a";ctx.lineWidth=5;ctx.globalAlpha=.95;ctx.setLineDash([]);ctx.beginPath();
+   selected.path.forEach((p,i)=>{const x=xTime(p.time),y=yDist(p.station[2]);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.stroke();
+   ctx.strokeStyle=colors[selected.type]||colors.local;ctx.lineWidth=2.5;ctx.beginPath();
+   selected.path.forEach((p,i)=>{const x=xTime(p.time),y=yDist(p.station[2]);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.stroke();
+   if(selectedStopId){const stop=selected.route.find(p=>p.showDot&&p.id===selectedStopId);if(stop){const x=xTime(stop.arrival),y=yDist(stationById.get(stop.id)[2]);ctx.fillStyle="#fff";ctx.strokeStyle="#0f172a";ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.fill();ctx.stroke();}}
+   ctx.restore();
+  }
+ }
  // ゲーム内時計の位置に赤い縦線を表示
  const nowX=xTime(nowSeconds);
  if(nowX>=LEFT&&nowX<=width){
@@ -319,16 +331,61 @@ canvas.addEventListener("pointermove",e=>{if(!dragging)return;if(Math.abs(e.clie
 canvas.addEventListener("pointerup",()=>{
  dragging=false;canvas.style.cursor="grab";
 });
-// 駅名の選択はドラッグ処理と分離し、通常のclickイベントで判定する
+// クリック位置に最も近いスジ、または停車点を選択する
+function pointSegmentDistance(px,py,x1,y1,x2,y2){
+ const dx=x2-x1,dy=y2-y1,len=dx*dx+dy*dy;
+ const t=len?Math.max(0,Math.min(1,((px-x1)*dx+(py-y1)*dy)/len)):0;
+ return Math.hypot(px-(x1+t*dx),py-(y1+t*dy));
+}
 canvas.addEventListener("click",e=>{
+ if(suppressClick){suppressClick=false;return;}
  const rect=canvas.getBoundingClientRect();
- const x=e.clientX-rect.left, y=e.clientY-rect.top;
- if(x>LEFT)return;
- let nearest=null,dist=Infinity;
- D.stationRows.forEach(s=>{const d=Math.abs(y-yDist(s[2]));if(d<dist){dist=d;nearest=s;}});
- if(nearest&&dist<20)showStation(nearest,y);
+ const x=e.clientX-rect.left,y=e.clientY-rect.top;
+ if(x<=LEFT){
+  let nearest=null,dist=Infinity;
+  D.stationRows.forEach(s=>{const d=Math.abs(y-yDist(s[2]));if(d<dist){dist=d;nearest=s;}});
+  if(nearest&&dist<20)showStation(nearest,y);
+  return;
+ }
+ const list=trains();let dotChoice=null,dotDistance=Infinity;
+ list.forEach(train=>train.route.forEach((p,index)=>{
+  if(!p.showDot)return;
+  const station=stationById.get(p.id);if(!station)return;
+  const d=Math.hypot(x-xTime(p.arrival),y-yDist(station[2]));
+  if(d<dotDistance){dotDistance=d;dotChoice={train,stopId:p.id,index};}
+ }));
+ if(dotChoice&&dotDistance<=11){showTrainInfo(dotChoice.train,dotChoice.stopId);return;}
+ let lineChoice=null,lineDistance=Infinity;
+ list.forEach(train=>{
+  for(let i=0;i<train.path.length-1;i++){
+   const p=train.path[i],q=train.path[i+1];
+   const d=pointSegmentDistance(x,y,xTime(p.time),yDist(p.station[2]),xTime(q.time),yDist(q.station[2]));
+   if(d<lineDistance){lineDistance=d;lineChoice=train;}
+  }
+ });
+ if(lineChoice&&lineDistance<=8){showTrainInfo(lineChoice,null);return;}
 });
-canvas.addEventListener("pointercancel",()=>{dragging=false;canvas.style.cursor="grab";});
+canvas.addEventListener("pointercancel",()=>{dragging=false;canvas.style.cursor="crosshair";});
+function showTrainInfo(train,stopId){
+ selectedTrainId=train.id;selectedStopId=stopId;
+ const panel=document.getElementById("trainInfoPanel");
+ const title=document.getElementById("trainInfoTitle");
+ const body=document.getElementById("trainInfoBody");
+ const typeName=train.type==="express"?"特急":train.type==="rapid"?"快速":"普通";
+ title.textContent=train.number+"｜"+train.name;
+ const rows=train.route.filter(p=>p.showDot).map(p=>{
+  const station=stationById.get(p.id),arrival=p.arrival,departure=p.departure;
+  const active=p.id===stopId;
+  return '<tr class="'+(active?'selected-stop':'')+'"><th>'+station[1]+'</th><td>'+fmt(arrival)+'</td><td>'+fmt(departure)+'</td></tr>';
+ }).join("");
+ body.innerHTML='<div class="train-info-meta"><span>'+typeName+'</span><span>方向：'+(train.direction==="down"?"肥後大津方面":"熊本方面")+'</span><span>'+ (train.day===0?"当日":("+"+train.day+"日")) +'</span></div>'+
+  '<div class="train-info-table-wrap"><table class="train-info-table"><thead><tr><th>停車駅</th><th>到着</th><th>出発</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+  '<p class="train-info-note">停車点をクリックすると、その駅の行を強調表示します。</p>';
+ panel.classList.remove("hidden");render();
+}
+document.getElementById("trainInfoClose").addEventListener("click",()=>{
+ document.getElementById("trainInfoPanel").classList.add("hidden");selectedTrainId=null;selectedStopId=null;render();
+});
 function showStation(station,canvasY){
  const hint=document.getElementById("stationHint");
  const facility=D.stationFacilities&&D.stationFacilities[station[0]];
