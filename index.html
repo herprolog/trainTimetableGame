@@ -28,7 +28,7 @@
   <main class="diagram-container">
     <canvas id="diagramCanvas" aria-label="左側に駅名、横方向に時刻を表示する豊肥本線のダイヤグラム"></canvas>
     <button id="skipToNextTrain" class="btn btn-primary skip-train-button hidden" type="button">列車が動き始めるまでスキップ</button>
-    <div class="legend-pill">
+    <section id="trainInfoPanel" class="train-info-panel hidden" aria-live="polite">\n      <div class="train-info-header"><strong id="trainInfoTitle">列車情報</strong><button id="trainInfoClose" type="button" aria-label="閉じる">×</button></div>\n      <div id="trainInfoBody" class="train-info-body"></div>\n    </section>\n    <div class="legend-pill">
       <span class="legend-item"><i class="legend-swatch" style="background:#111827"></i>普通</span>
       <span class="legend-item"><i class="legend-swatch" style="background:#1d4ed8"></i>快速</span>
       <span class="legend-item"><i class="legend-swatch" style="background:#b91c1c"></i>特急</span>
