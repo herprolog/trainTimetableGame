@@ -11,7 +11,11 @@ const stationById=new Map(D.stationRows.map(s=>[s[0],s]));
 const colors={local:"#111827",rapid:"#1d4ed8",express:"#b91c1c"};
 // 遅延履歴は画面範囲の拡張でダイヤを再生成しても保持する。
 const delayEvents=[];
-let delayCountdown=-Math.log(Math.max(1e-9,Math.random()))*300;
+function randomDelayIntervalSeconds(){
+ // 遅延の発生間隔は10分〜1時間50分の一様ランダム（平均約1時間）。
+ return (10+Math.random()*100)*60;
+}
+let delayCountdown=randomDelayIntervalSeconds();
 let lastAnimationGameTime=START;
 const delayGraceUntil=START+30;
 let delayNoticeTimer=null;
@@ -601,9 +605,9 @@ function animationFrame(){
      gameSpeedSelect.value="1";
      lastAnimationGameTime=now;
      showDelayNotice(selected.train,event.minutes);
-     delayCountdown=-Math.log(Math.max(1e-9,Math.random()))*300;
+     delayCountdown=randomDelayIntervalSeconds();
     }else{
-     delayCountdown=-Math.log(Math.max(1e-9,Math.random()))*300;
+     delayCountdown=randomDelayIntervalSeconds();
     }
    }
   }
