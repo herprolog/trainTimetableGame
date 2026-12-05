@@ -4,7 +4,8 @@ const D=window.RAIL_DATA, canvas=document.getElementById("diagramCanvas"), ctx=c
 const LEFT=120, TOP=40, BASE_H=2200, MAX_KM=22.6, START=3*3600, END=27*3600;
 let PX_HOUR=0, DEFAULT_PX_HOUR=0, DIST_SCALE=1, DEFAULT_DIST_SCALE=1, initialized=false;
 let panX=-2*PX_HOUR, panY=0, dragging=false, dragX=0, dragY=0, startPanX=0, startPanY=0;
-let width=0,height=0,dpr=1, pointerMoved=false, suppressClick=false, hintTimer=null;\nlet selectedTrainId=null, selectedStopId=null;
+let width=0,height=0,dpr=1, pointerMoved=false, suppressClick=false, hintTimer=null;
+let selectedTrainId=null, selectedStopId=null;
 const stationIndex=new Map(D.stationRows.map((s,i)=>[s[0],i]));
 const stationById=new Map(D.stationRows.map(s=>[s[0],s]));
 const colors={local:"#111827",rapid:"#1d4ed8",express:"#b91c1c"};
