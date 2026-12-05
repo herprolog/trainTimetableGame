@@ -14,9 +14,6 @@
       <span class="brand-title">豊肥本線（熊本〜肥後大津） ダイヤグラム</span>
     </div>
     <div class="status-bar">
-      <div class="stat-item"><span class="stat-label">対象</span><span class="stat-value">平日ダイヤ</span></div>
-      <div class="stat-item"><span class="stat-label">基準日</span><span class="stat-value">2026年12月2日</span></div>
-      <div class="stat-item"><span class="stat-label">駅数</span><span class="stat-value">12駅</span></div>
       <div class="stat-item"><span class="stat-label">スコア</span><span class="stat-value" id="scoreValue">0</span></div>
     </div>
     <div class="header-actions">
@@ -27,6 +24,7 @@
   </header>
   <main class="diagram-container">
     <canvas id="diagramCanvas" aria-label="左側に駅名、横方向に時刻を表示する豊肥本線のダイヤグラム"></canvas>
+    <div id="delayNotice" class="delay-notice hidden" role="status" aria-live="polite"></div>
     <button id="skipToNextTrain" class="btn btn-primary skip-train-button hidden" type="button">列車が動き始めるまでスキップ</button>
     <section id="trainInfoPanel" class="train-info-panel hidden" aria-live="polite">
       <div class="train-info-header"><strong id="trainInfoTitle">列車情報</strong><button id="trainInfoClose" type="button" aria-label="閉じる">×</button></div>
@@ -42,6 +40,6 @@
   </main>
   <div id="stationHint" class="station-hint" role="status" aria-live="polite"></div>
   <script src="js/data.js?v=express-refuge-wait-20261203"></script>
-  <script src="js/app.js?v=turnback-dwell-20261206-3"></script>
+  <script src="js/app.js?v=random-delay-20261206"></script>
 </body>
 </html>
