@@ -39,6 +39,8 @@ function rebuildTrainPath(train){
 function findDelayPosition(train,now){
  for(let i=0;i<train.route.length;i++){
   const p=train.route[i];
+  // 区間内に次の走行区間がない終着駅は、遅延対象から除外する。
+  if(i===train.route.length-1)continue;
   if(p.showDot&&now>=p.arrival&&now<p.departure)return {kind:"stationary",index:i};
  }
  for(let i=0;i<train.route.length-1;i++){
