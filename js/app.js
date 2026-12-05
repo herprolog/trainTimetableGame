@@ -286,8 +286,12 @@ function render(){
   if(!from||!to||!from.path.length||!to.path.length)return;
   const station=stationById.get(link.station);if(!station)return;
   const offset=day*86400;
-  const x1=xTime(timeSeconds(from.path[from.path.length-1][1])+offset);
-  const x2=xTime(timeSeconds(to.path[0][1])+offset);
+  let fromIndex=from.path.length-1;
+  while(fromIndex>0&&from.path[fromIndex-1][0]===link.station)fromIndex--;
+  let toIndex=0;
+  while(toIndex+1<to.path.length&&to.path[toIndex+1][0]===link.station)toIndex++;
+  const x1=xTime(timeSeconds(from.path[fromIndex][1])+offset);
+  const x2=xTime(timeSeconds(to.path[toIndex][1])+offset);
   const y=yDist(station[2]);
   if(Math.max(x1,x2)<LEFT||Math.min(x1,x2)>width||y<0||y>height)return;
   ctx.save();ctx.strokeStyle="#64748b";ctx.lineWidth=2;ctx.setLineDash([3,3]);
