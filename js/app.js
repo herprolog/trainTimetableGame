@@ -70,9 +70,10 @@ function buildSchedules(firstDay,lastDay){
  // 元の時刻表データは変更せず、描画・運行計算用のrouteだけを調整する。
  const scheduleByKey=new Map(schedules.map(s=>[s.day+":"+s.number,s]));
  const turnbackFrom=new Set(),turnbackTo=new Set();
- validatedTurnbacks().forEach(link=>{
-  const from=scheduleByKey.get(firstDay+":"+link.from);
-  const to=scheduleByKey.get(firstDay+":"+link.to);
+ const turnbackLinks=validatedTurnbacks();
+ for(let day=firstDay;day<=lastDay;day++)turnbackLinks.forEach(link=>{
+  const from=scheduleByKey.get(day+":"+link.from);
+  const to=scheduleByKey.get(day+":"+link.to);
   if(!from||!to)return;
   const arrivalStop=from.route[from.route.length-1];
   const departureStop=to.route[0];
