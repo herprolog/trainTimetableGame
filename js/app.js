@@ -195,6 +195,26 @@ skipButton.addEventListener("click",()=>{
  clamp();render();
 });
 
+// 明示された折り返し接続を、時刻表データと照合してから表示する。
+// 時刻・運行経路そのものは変更せず、誤った接続だけを除外する。
+function validatedTurnbacks(){
+ const trainByNumber=new Map(D.exactTrains.map(train=>[train.number,train]));
+ const usedFrom=new Set(),usedTo=new Set();
+ return (D.turnbacks||[]).filter(link=>{
+  const from=trainByNumber.get(link.from),to=trainByNumber.get(link.to);
+  if(!from||!to||!from.path.length||!to.path.length)return false;
+  const last=from.path[from.path.length-1],first=to.path[0];
+  if(last[0]!==link.station||first[0]!==link.station)return false;
+  if(!from.direction||!to.direction||from.direction===to.direction)return false;
+  if(from.type!==to.type)return false;
+  if(usedFrom.has(link.from)||usedTo.has(link.to))return false;
+  const arrival=timeSeconds(last[1]),departure=timeSeconds(first[1]);
+  if(!Number.isFinite(arrival)||!Number.isFinite(departure)||departure<=arrival)return false;
+  usedFrom.add(link.from);usedTo.add(link.to);
+  return true;
+ });
+}
+
 function render(){
  if(!width||!height)return;
  ctx.clearRect(0,0,width,height);ctx.fillStyle="#fff";ctx.fillRect(0,0,width,height);
@@ -220,7 +240,8 @@ function render(){
  // 折り返し接続：同じ編成が終着駅で方向転換すると考えられる列車同士を結ぶ
  const trainByNumber=new Map(D.exactTrains.map(t=>[t.number,t]));
  const dayRange=visibleDayRange();
- for(let day=dayRange.first;day<=dayRange.last;day++)(D.turnbacks||[]).forEach(link=>{
+ const turnbackLinks=validatedTurnbacks();
+ for(let day=dayRange.first;day<=dayRange.last;day++)turnbackLinks.forEach(link=>{
   const from=trainByNumber.get(link.from),to=trainByNumber.get(link.to);
   if(!from||!to||!from.path.length||!to.path.length)return;
   const station=stationById.get(link.station);if(!station)return;
