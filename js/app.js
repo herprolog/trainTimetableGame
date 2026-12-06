@@ -310,12 +310,31 @@ function applyScheduleAdjustment(train,adjustment){
   if(i===startIndex&&p.showDot){p.departure+=delta;p.waitStart+=delta;p.waitEnd+=delta;}
   else{p.arrival+=delta;p.departure+=delta;p.waitStart+=delta;p.waitEnd+=delta;}
  }
- // 停車時間が1分を超える駅は1分に短縮し、その分だけ後続時刻を前倒しする。
+ // 停車時間は可能な範囲で1分に回復させる。ただし元ダイヤの時刻より
+ // 早くならないことを優先し、各駅の到着・出発を元時刻より前にしない。
  for(let i=startIndex;i<train.route.length;i++){
-  const stop=train.route[i];if(!stop.showDot)continue;
-  const dwell=stop.departure-stop.arrival;if(dwell<=60)continue;
-  const recovery=dwell-60;stop.departure-=recovery;stop.waitStart-=recovery;stop.waitEnd-=recovery;
-  for(let j=i+1;j<train.route.length;j++){const p=train.route[j];p.arrival-=recovery;p.departure-=recovery;p.waitStart-=recovery;p.waitEnd-=recovery;}
+  const stop=train.route[i];
+  if(stop.showDot){
+   const targetDeparture=Math.max(stop.arrival+60,stop.baseDeparture);
+   const recovery=Math.max(0,stop.departure-targetDeparture);
+   if(recovery>0){
+    stop.departure-=recovery;stop.waitStart-=recovery;stop.waitEnd-=recovery;
+    for(let j=i+1;j<train.route.length;j++){
+     const p=train.route[j];p.arrival-=recovery;p.departure-=recovery;p.waitStart-=recovery;p.waitEnd-=recovery;
+    }
+   }
+  }
+ }
+ // 回復処理の累積で元ダイヤより早くなった点があれば、元時刻まで戻す。
+ for(let i=startIndex;i<train.route.length;i++){
+  const p=train.route[i];
+  if(p.showDot&&i===startIndex){
+   p.departure=Math.max(p.departure,p.baseDeparture);
+  }else{
+   p.arrival=Math.max(p.arrival,p.baseArrival);
+   p.departure=Math.max(p.departure,p.baseDeparture,p.arrival+(p.showDot?60:0));
+  }
+  p.waitStart=p.departure;p.waitEnd=p.departure;
  }
  rebuildTrainPath(train);
  const last=train.route[train.route.length-1];return last.arrival-last.baseArrival;
@@ -565,20 +584,22 @@ canvas.addEventListener("pointerdown",e=>{
  if(target){
   const existing=draftAdjustments.get(target.id)||committedAdjustments.get(target.id);
   const initial=existing&&existing.startIndex===hit.routeIndex?existing.delta:0;
-  lineDrag={trainId:target.id,startX:e.clientX,initialDelta:initial,startIndex:hit.routeIndex,moved:false};
+  lineDrag={trainId:target.id,startX:e.clientX,initialDelta:initial,startIndex:hit.routeIndex,pointerId:e.pointerId,moved:false};
   canvas.style.cursor="ew-resize";
  }else{
   dragging=true;canvas.style.cursor="grabbing";
  }
  canvas.setPointerCapture(e.pointerId);
 });
-canvas.addEventListener("pointermove",e=>{
+// Pointer Capture後も確実に移動イベントを受け取れるよう、window側で追跡する。
+window.addEventListener("pointermove",e=>{
  if(lineDrag){
+  if(lineDrag.pointerId!==e.pointerId)return;
   e.preventDefault();
-  const moved=Math.abs(e.clientX-lineDrag.startX)>3;
-  if(moved){
+  const dx=e.clientX-lineDrag.startX;
+  if(Math.abs(dx)>2){
    lineDrag.moved=true;pointerMoved=true;
-   const delta=lineDrag.initialDelta+Math.max(0,(e.clientX-lineDrag.startX)*3600/PX_HOUR);
+   const delta=lineDrag.initialDelta+Math.max(0,dx*3600/PX_HOUR);
    draftAdjustments.set(lineDrag.trainId,{delta,startIndex:lineDrag.startIndex});
    scheduleCache=null;updateAdjustmentBar();refreshSelectedTrainInfo();render();
   }
@@ -587,13 +608,16 @@ canvas.addEventListener("pointermove",e=>{
  if(!dragging)return;
  if(Math.abs(e.clientX-dragX)>4||Math.abs(e.clientY-dragY)>4)pointerMoved=true;
  panX=startPanX+(e.clientX-dragX);panY=startPanY+(e.clientY-dragY);clamp();render();
-});
-function endPointerInteraction(){
- if(lineDrag){finishLineDrag();suppressClick=pointerMoved;return;}
+},{passive:false});
+function endPointerInteraction(e){
+ if(lineDrag){
+  if(e&&lineDrag.pointerId!==e.pointerId)return;
+  finishLineDrag();suppressClick=pointerMoved;return;
+ }
  dragging=false;canvas.style.cursor="crosshair";suppressClick=pointerMoved;
 }
-canvas.addEventListener("pointerup",endPointerInteraction);
-canvas.addEventListener("pointercancel",endPointerInteraction);
+window.addEventListener("pointerup",endPointerInteraction);
+window.addEventListener("pointercancel",endPointerInteraction);
 // クリック位置に最も近いスジ、または停車点を選択する
 function pointSegmentDistance(px,py,x1,y1,x2,y2){
  const dx=x2-x1,dy=y2-y1,len=dx*dx+dy*dy;
