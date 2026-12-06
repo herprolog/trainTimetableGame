@@ -42,7 +42,7 @@ function rebuildTrainPath(train){
   if(p.departure>p.arrival)train.path.push({station,time:p.departure,showDot:false,adjusted:departureAdjusted,...pathMeta});
   if(wait){
    train.waitSegments.push({station,start:p.waitStart,end:p.waitEnd});
-   train.path.push({station,time:p.waitEnd,showDot:false});
+   train.path.push({station,time:p.waitEnd,showDot:false,...pathMeta});
   }
  });
 }
@@ -552,12 +552,24 @@ function render(){
 
 canvas.addEventListener("wheel",e=>{e.preventDefault();if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))panX-=e.deltaY||e.deltaX;else panY-=e.deltaY;clamp();render();},{passive:false});
 function findTrainLineAt(x,y){
- let chosen=null,best=Infinity,chosenRouteIndex=0;
+ let chosen=null,best=Infinity,chosenRouteIndex=-1;
  trains().forEach(train=>{
   for(let i=0;i<train.path.length-1;i++){
    const p=train.path[i],q=train.path[i+1];
    const d=pointSegmentDistance(x,y,xTime(p.time),yDist(p.station[2]),xTime(q.time),yDist(q.station[2]));
-   if(d<best){best=d;chosen=train;chosenRouteIndex=p.routeIndex??0;}
+   if(d>=best)continue;
+   // 時刻の現在値では絞り込まず、画面内に描画された未来のスジも同じように選択可能にする。
+   // routeIndexがない補助点は、同じ駅・時刻に対応するroute上の点から特定する。
+   let routeIndex=p.routeIndex;
+   if(!Number.isInteger(routeIndex)){
+    routeIndex=train.route.reduce((bestIndex,point,index)=>{
+     if(point.id!==p.station.id)return bestIndex;
+     const pointTime=Math.min(Math.abs(point.arrival-p.time),Math.abs(point.departure-p.time));
+     return bestIndex<0||pointTime<Math.min(Math.abs(train.route[bestIndex].arrival-p.time),Math.abs(train.route[bestIndex].departure-p.time))?index:bestIndex;
+    },-1);
+   }
+   if(routeIndex<0)return;
+   best=d;chosen=train;chosenRouteIndex=routeIndex;
   }
  });
  // 細いスジをつかみやすくするため、線の中心から18px以内をドラッグ対象にする。
