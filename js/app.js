@@ -336,6 +336,38 @@ function applyScheduleAdjustment(train,adjustment){
  rebuildTrainPath(train);
  const last=train.route[train.route.length-1];return last.arrival-last.baseArrival;
 }
+function detectSingleTrackConflicts(schedules){
+ schedules.forEach(train=>{train.collisionRouteSegments=new Set();});
+ const occupancy=[];
+ schedules.forEach(train=>{
+  for(let i=0;i<train.route.length-1;i++){
+   const p=train.route[i],q=train.route[i+1],a=pointKm(p),b=pointKm(q);
+   const middle=(a+b)/2;
+   // 駅構内の停車・折り返しは除外し、駅間の単線区間だけを検査する。
+   let section=-1;
+   for(let k=0;k<D.stationRows.length-1;k++){
+    const low=Math.min(D.stationRows[k][2],D.stationRows[k+1][2]);
+    const high=Math.max(D.stationRows[k][2],D.stationRows[k+1][2]);
+    if(middle>low+1e-6&&middle<high-1e-6){section=k;break;}
+   }
+   if(section<0)continue;
+   const start=p.departure,end=q.arrival;
+   if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)continue;
+   occupancy.push({train,edgeIndex:i,section,start,end});
+  }
+ });
+ for(let i=0;i<occupancy.length;i++){
+  const a=occupancy[i];
+  for(let j=i+1;j<occupancy.length;j++){
+   const b=occupancy[j];
+   if(a.train===b.train||a.section!==b.section||a.train.direction===b.train.direction)continue;
+   if(Math.max(a.start,b.start)<Math.min(a.end,b.end)){
+    a.train.collisionRouteSegments.add(a.edgeIndex);
+    b.train.collisionRouteSegments.add(b.edgeIndex);
+   }
+  }
+ }
+}
 function trains(){
  const range=visibleDayRange(),key=range.first+":"+range.last;
  if(!scheduleCache||scheduleCacheKey!==key){
@@ -369,6 +401,7 @@ function trains(){
    if(!changed)break;
   }
   scheduleCache.forEach(rebuildTrainPath);
+  detectSingleTrackConflicts(scheduleCache);
  }
  return scheduleCache;
 }
@@ -479,9 +512,11 @@ function render(){
   ctx.save();ctx.globalAlpha=.95;
   for(let i=1;i<path.length;i++){
    const p=path[i-1],q=path[i],changed=!!(p.adjusted||q.adjusted);
+   const collision=p.routeIndex!==q.routeIndex&&train.collisionRouteSegments&&train.collisionRouteSegments.has(p.routeIndex);
    const draft=changed&&(p.adjustmentState==="draft"||q.adjustmentState==="draft"||train.adjustmentState==="draft");
-   ctx.strokeStyle=changed?(draft?"#d97706":"#059669"):color;ctx.lineWidth=changed?2.8:1.8;
-   ctx.setLineDash(changed?(draft?[7,4]:[]):(train.exact?[]:[4,3]));
+   ctx.strokeStyle=collision?"#dc2626":(changed?(draft?"#d97706":"#059669"):color);
+   ctx.lineWidth=collision?6:(changed?2.8:1.8);
+   ctx.setLineDash(collision?[]:(changed?(draft?[7,4]:[]):(train.exact?[]:[4,3])));
    ctx.beginPath();ctx.moveTo(xTime(p.time),yDist(p.station[2]));ctx.lineTo(xTime(q.time),yDist(q.station[2]));ctx.stroke();
   }
   ctx.setLineDash([]);
@@ -508,9 +543,10 @@ function render(){
    selected.path.forEach((p,i)=>{const x=xTime(p.time),y=yDist(p.station[2]);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.stroke();
    for(let i=1;i<selected.path.length;i++){
     const p=selected.path[i-1],q=selected.path[i],changed=!!(p.adjusted||q.adjusted);
+    const collision=p.routeIndex!==q.routeIndex&&selected.collisionRouteSegments&&selected.collisionRouteSegments.has(p.routeIndex);
     const draft=changed&&(p.adjustmentState==="draft"||q.adjustmentState==="draft"||selected.adjustmentState==="draft");
-    ctx.strokeStyle=changed?(draft?"#d97706":"#059669"):(colors[selected.type]||colors.local);
-    ctx.lineWidth=2.5;ctx.setLineDash(changed?(draft?[7,4]:[]):[]);
+    ctx.strokeStyle=collision?"#dc2626":(changed?(draft?"#d97706":"#059669"):(colors[selected.type]||colors.local));
+    ctx.lineWidth=collision?6:2.5;ctx.setLineDash(collision?[]:(changed?(draft?[7,4]:[]):[]));
     ctx.beginPath();ctx.moveTo(xTime(p.time),yDist(p.station[2]));ctx.lineTo(xTime(q.time),yDist(q.station[2]));ctx.stroke();
    }
    if(selectedStopId){const stop=selected.route.find(p=>p.showDot&&p.id===selectedStopId);if(stop){const x=xTime(stop.arrival),y=yDist(stationById.get(stop.id)[2]);ctx.fillStyle="#fff";ctx.strokeStyle="#0f172a";ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.fill();ctx.stroke();}}
