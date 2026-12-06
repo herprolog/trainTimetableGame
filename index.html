@@ -30,6 +30,7 @@
       <div class="train-info-header"><strong id="trainInfoTitle">列車情報</strong><button id="trainInfoClose" type="button" aria-label="閉じる">×</button></div>
       <div id="trainInfoBody" class="train-info-body"></div>
     </section>
+    <div id="collisionImpact" class="collision-impact hidden" role="alert"><strong>衝突発生！</strong><span>ダイヤ上の赤い表示が衝突地点です</span></div>
     <section id="gameOverOverlay" class="game-over-overlay hidden" role="alertdialog" aria-modal="true" aria-labelledby="gameOverTitle">
       <div class="game-over-panel">
         <div class="game-over-kicker">GAME OVER</div>
@@ -40,6 +41,7 @@
           <div><span>最終スコア</span><strong id="gameOverScore">0</strong></div>
         </div>
         <p class="game-over-note">衝突が発生したため、ゲームを終了しました。</p>
+        <div class="game-over-actions"><button id="gameOverReplay" class="btn btn-primary" type="button">もう一度遊ぶ</button><button id="gameOverViewTimetable" class="btn btn-secondary" type="button">衝突したダイヤを見る</button></div>
       </div>
     </section>
     <div id="adjustmentBar" class="adjustment-bar hidden" role="group" aria-label="スジ調整の確定">
@@ -60,6 +62,6 @@
   </main>
   <div id="stationHint" class="station-hint" role="status" aria-live="polite"></div>
   <script src="js/data.js?v=express-refuge-wait-20261203"></script>
-  <script src="js/app.js?v=collision-gameover-20261206"></script>
+  <script src="js/app.js?v=collision-scene-and-replay-20261206"></script>
 </body>
 </html>
