@@ -88,14 +88,16 @@ function applyDelayEvent(train,event){
   const ratio=Math.max(0,Math.min(1,(event.time-from.departure)/span));
   const km=pointKm(from)+(pointKm(to)-pointKm(from))*ratio;
   const virtualStation=["delay-"+event.time,"遅延発生地点",km];
-  const delayedAnchorTime=event.time+delay;
-  const anchor={id:virtualStation[0],virtualStation,arrival:delayedAnchorTime,departure:delayedAnchorTime,baseArrival:delayedAnchorTime,baseDeparture:delayedAnchorTime,showDot:false,dynamicAnchor:true,timeOffset:0};
-  route.splice(i+1,0,anchor);
-  for(let j=i+2;j<route.length;j++){
+  // 遅延開始時刻と遅延終了時刻に同じ位置の仮想点を置く。
+  // この2点を結ぶ区間が、列車がその場で停止していることを示す横線になる。
+  const startAnchor={id:virtualStation[0]+"-start",virtualStation,arrival:event.time,departure:event.time,baseArrival:event.time,baseDeparture:event.time,showDot:false,dynamicAnchor:true,timeOffset:0};
+  const endAnchor={id:virtualStation[0]+"-end",virtualStation,arrival:event.time+delay,departure:event.time+delay,baseArrival:event.time+delay,baseDeparture:event.time+delay,showDot:false,dynamicAnchor:true,timeOffset:0};
+  route.splice(i+1,0,startAnchor,endAnchor);
+  for(let j=i+3;j<route.length;j++){
    route[j].arrival+=delay;
    route[j].departure+=delay;
   }
-  shortenFutureDwells(train,i+2);
+  shortenFutureDwells(train,i+3);
  }
  rebuildTrainPath(train);
  return true;
