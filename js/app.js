@@ -328,6 +328,18 @@ function adjustmentList(adjustment){
 function adjustmentDeltaAt(adjustment,startIndex){
  return adjustmentList(adjustment).filter(item=>item.startIndex===startIndex).reduce((sum,item)=>sum+(Number(item.delta)||0),0);
 }
+// 確定済み調整を基準に、後から行う調整で確定時刻より前へ戻らないようにする。
+// startIndex以前の確定済み移動量を下限とし、今回の下書きで既に加算された前区間分を差し引く。
+function minimumAdjustmentDelta(trainId,startIndex,currentAdjustments){
+ const committed=adjustmentList(committedAdjustments.get(trainId));
+ const committedMinimum=committed
+  .filter(item=>(Number(item.startIndex)||0)<=startIndex)
+  .reduce((sum,item)=>sum+(Number(item.delta)||0),0);
+ const currentBefore=adjustmentList(currentAdjustments)
+  .filter(item=>(Number(item.startIndex)||0)<startIndex)
+  .reduce((sum,item)=>sum+(Number(item.delta)||0),0);
+ return committedMinimum-currentBefore;
+}
 function applyScheduleAdjustment(train,adjustments){
  if(!adjustments||!train.route.length)return 0;
  // 同じ列車に対する複数の調整を順番に適用する。後から動かした区間も前の調整を消さない。
@@ -653,8 +665,8 @@ canvas.addEventListener("pointerdown",e=>{
  const target=hit?hit.train:null;
  pointerMoved=false;dragX=e.clientX;dragY=e.clientY;startPanX=panX;startPanY=panY;
  if(target){
-  const existing=draftAdjustments.get(target.id)||committedAdjustments.get(target.id);
-  const initial=existing&&existing.startIndex===hit.routeIndex?existing.delta:0;
+  const existing=draftAdjustments.get(target.id)||committedAdjustments.get(target.id)||[];
+  const initial=adjustmentDeltaAt(existing,hit.routeIndex);
   lineDrag={trainId:target.id,startX:e.clientX,initialDelta:initial,startIndex:hit.routeIndex,pointerId:e.pointerId,moved:false};
   canvas.style.cursor="ew-resize";
  }else{
@@ -670,8 +682,10 @@ window.addEventListener("pointermove",e=>{
   const dx=e.clientX-lineDrag.startX;
   if(Math.abs(dx)>2){
    lineDrag.moved=true;pointerMoved=true;
-   const delta=lineDrag.initialDelta+dx*3600/PX_HOUR;
+   const proposedDelta=lineDrag.initialDelta+dx*3600/PX_HOUR;
    const adjustments=[...(draftAdjustments.get(lineDrag.trainId)||committedAdjustments.get(lineDrag.trainId)||[])];
+   const minimumDelta=minimumAdjustmentDelta(lineDrag.trainId,lineDrag.startIndex,adjustments);
+   const delta=Math.max(proposedDelta,minimumDelta);
    const existingIndex=adjustments.findIndex(item=>item.startIndex===lineDrag.startIndex);
    if(existingIndex>=0)adjustments[existingIndex]={delta,startIndex:lineDrag.startIndex};
    else adjustments.push({delta,startIndex:lineDrag.startIndex});
