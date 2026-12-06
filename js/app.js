@@ -531,15 +531,15 @@ function render(){
 
 canvas.addEventListener("wheel",e=>{e.preventDefault();if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))panX-=e.deltaY||e.deltaX;else panY-=e.deltaY;clamp();render();},{passive:false});
 function findTrainLineAt(x,y){
- let chosen=null,best=Infinity;
+ let chosen=null,best=Infinity,chosenRouteIndex=0;
  trains().forEach(train=>{
   for(let i=0;i<train.path.length-1;i++){
    const p=train.path[i],q=train.path[i+1];
    const d=pointSegmentDistance(x,y,xTime(p.time),yDist(p.station[2]),xTime(q.time),yDist(q.station[2]));
-   if(d<best){best=d;chosen=train;}
+   if(d<best){best=d;chosen=train;chosenRouteIndex=p.routeIndex??0;}
   }
  });
- return best<=8?chosen:null;
+ return best<=8&&chosen?{train:chosen,routeIndex:chosenRouteIndex}:null;
 }
 function updateAdjustmentBar(){
  const bar=document.getElementById("adjustmentBar");
@@ -558,11 +558,13 @@ function finishLineDrag(){
 }
 canvas.addEventListener("pointerdown",e=>{
  const rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
- const target=x>LEFT?findTrainLineAt(x,y):null;
+ const hit=x>LEFT?findTrainLineAt(x,y):null;
+ const target=hit?hit.train:null;
  pointerMoved=false;dragX=e.clientX;dragY=e.clientY;startPanX=panX;startPanY=panY;
  if(target){
-  const initial=draftAdjustments.has(target.id)?draftAdjustments.get(target.id):0;
-  lineDrag={trainId:target.id,startX:e.clientX,initialDelta:initial,moved:false};
+  const existing=draftAdjustments.get(target.id)||committedAdjustments.get(target.id);
+  const initial=existing?existing.delta:0;
+  lineDrag={trainId:target.id,startX:e.clientX,initialDelta:initial,startIndex:hit.routeIndex,moved:false};
   canvas.style.cursor="ew-resize";
  }else{
   dragging=true;canvas.style.cursor="grabbing";
@@ -575,7 +577,7 @@ canvas.addEventListener("pointermove",e=>{
   if(moved){
    lineDrag.moved=true;pointerMoved=true;
    const delta=lineDrag.initialDelta+Math.max(0,(e.clientX-lineDrag.startX)*3600/PX_HOUR);
-   draftAdjustments.set(lineDrag.trainId,delta);
+   draftAdjustments.set(lineDrag.trainId,{delta,startIndex:lineDrag.startIndex});
    scheduleCache=null;updateAdjustmentBar();refreshSelectedTrainInfo();render();
   }
   return;
@@ -625,7 +627,7 @@ canvas.addEventListener("click",e=>{
 canvas.addEventListener("pointercancel",()=>{lineDrag=null;dragging=false;canvas.style.cursor="crosshair";});
 // 仮調整の確定・全取り消し
  document.getElementById("adjustmentConfirm").addEventListener("click",()=>{
-  draftAdjustments.forEach((delta,id)=>committedAdjustments.set(id,(committedAdjustments.get(id)||0)+delta));
+  draftAdjustments.forEach((adjustment,id)=>committedAdjustments.set(id,adjustment));
   draftAdjustments.clear();scheduleCache=null;updateAdjustmentBar();refreshSelectedTrainInfo();render();
  });
  document.getElementById("adjustmentCancel").addEventListener("click",()=>{
