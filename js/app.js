@@ -1,7 +1,7 @@
 (function(){
 "use strict";
 const D=window.RAIL_DATA, canvas=document.getElementById("diagramCanvas"), ctx=canvas.getContext("2d");
-const LEFT=120, TOP=40, BASE_H=2200, MAX_KM=22.6, START=3*3600, END=27*3600;
+const LEFT=120, TOP=40, BASE_H=2200, MAX_KM=22.6, START=6*3600, END=30*3600;
 let PX_HOUR=0, DEFAULT_PX_HOUR=0, DIST_SCALE=1, DEFAULT_DIST_SCALE=1, initialized=false;
 let panX=-2*PX_HOUR, panY=0, dragging=false, dragX=0, dragY=0, startPanX=0, startPanY=0;
 let width=0,height=0,dpr=1, pointerMoved=false, suppressClick=false, hintTimer=null;
@@ -123,7 +123,7 @@ function showDelayNotice(train,minutes){
  if(delayNoticeTimer)clearTimeout(delayNoticeTimer);
  delayNoticeTimer=setTimeout(()=>notice.classList.add("hidden"),4500);
 }
-// ゲーム内時計は画面を開いた瞬間に3:00から開始する。
+// ゲーム内時計は画面を開いた瞬間に6:00から開始する。
 let gameClockBase=START, gameClockStartedAt=performance.now(), gameSpeed=1;
 const skipButton=document.getElementById("skipToNextTrain");
 const gameSpeedSelect=document.getElementById("gameSpeed");
