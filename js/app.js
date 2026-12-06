@@ -74,11 +74,17 @@ function shortenFutureDwells(train,startIndex){
  }
 }
 function applyDelayEvent(train,event){
- const state=findDelayPosition(train,event.time);
+ // 遅延発生時の区間・駅をイベントに保存し、ダイヤ再生成時も同じ位置に遅延を再現する。
+ const savedIndex=Number.isInteger(event.index)?event.index:-1;
+ const state=savedIndex>=0&&savedIndex<train.route.length&&
+  (event.kind==="stationary"||event.kind==="running")
+  ?{kind:event.kind,index:savedIndex}:findDelayPosition(train,event.time);
  if(!state)return false;
  const route=train.route,delay=event.minutes*60,i=state.index;
  if(state.kind==="stationary"){
   route[i].departure+=delay;
+  // 遅延直後の出発時刻を新しい下限として固定する。
+  route[i].baseDeparture=Math.max(route[i].baseDeparture??-Infinity,route[i].departure);
   for(let j=i+1;j<route.length;j++){
    route[j].arrival+=delay;
    route[j].departure+=delay;
@@ -86,10 +92,11 @@ function applyDelayEvent(train,event){
   shortenFutureDwells(train,i+1);
  }else{
   const from=route[i],to=route[i+1];
+  if(!to)return false;
   const span=to.arrival-from.departure;
   if(span<=0)return false;
   const ratio=Math.max(0,Math.min(1,(event.time-from.departure)/span));
-  const km=pointKm(from)+(pointKm(to)-pointKm(from))*ratio;
+  const km=Number.isFinite(event.km)?event.km:pointKm(from)+(pointKm(to)-pointKm(from))*ratio;
   const virtualStation=["delay-"+event.time,"遅延発生地点",km];
   // 遅延開始時刻と遅延終了時刻に同じ位置の仮想点を置く。
   // この2点を結ぶ区間が、列車がその場で停止していることを示す横線になる。
@@ -101,6 +108,8 @@ function applyDelayEvent(train,event){
    route[j].departure+=delay;
   }
   shortenFutureDwells(train,i+3);
+  // 遅延後に最初に到着する駅の到着時刻を固定する。
+  to.baseArrival=Math.max(to.baseArrival??-Infinity,to.arrival);
  }
  rebuildTrainPath(train);
  return true;
@@ -868,7 +877,15 @@ function animationFrame(){
    delayCountdown-=elapsed;
    if(delayCountdown<=0){
     const selected=targets[Math.floor(Math.random()*targets.length)];
-    const event={trainId:selected.train.id,time:now,minutes:randomDelayMinutes()};
+    const event={trainId:selected.train.id,time:now,minutes:randomDelayMinutes(),kind:selected.state.kind,index:selected.state.index};
+    if(selected.state.kind==="running"){
+     const from=selected.train.route[selected.state.index],to=selected.train.route[selected.state.index+1];
+     if(from&&to){
+      const span=to.arrival-from.departure;
+      const ratio=span>0?Math.max(0,Math.min(1,(now-from.departure)/span)):0;
+      event.km=pointKm(from)+(pointKm(to)-pointKm(from))*ratio;
+     }
+    }
     if(applyDelayEvent(selected.train,event)){
      delayEvents.push(event);
      detectSingleTrackConflicts(trains());
