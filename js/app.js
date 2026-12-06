@@ -834,19 +834,26 @@ resize();
 // requestAnimationFrameで毎フレーム描画し、高倍率でも列車と時刻線を滑らかに動かす。
 // 時刻計算はperformance.now()基準なので、描画頻度を上げてもゲーム内の進行速度は変わらない。
 function finishGame(event){
- if(gameOver)return;
+ if(gameOver||!event)return;
  gameOver=true;activeCollision=event;
- gameClockBase=event.time;gameClockStartedAt=performance.now();gameSpeed=0;gameSpeedSelect.disabled=true;
- panX=(width-LEFT)/2-((event.time-START)/3600)*PX_HOUR;
- panY=height/2-TOP-(event.km/MAX_KM)*BASE_H*DIST_SCALE;clamp();
- document.getElementById("gameOverTime").textContent=fmt(event.time);
- document.getElementById("gameOverScore").textContent=String(Math.floor(Math.max(0,event.time-START)/1200));
- document.getElementById("gameOverReason").textContent=event.trainA.number+" と "+event.trainB.number+" が "+event.section+"〜"+event.nextStation+" 間で衝突しました。";
- document.getElementById("collisionImpact").classList.remove("hidden");render();
+ const collisionTime=Number(event.time);
+ gameClockBase=Number.isFinite(collisionTime)?collisionTime:currentTimeSeconds();
+ gameClockStartedAt=performance.now();gameSpeed=0;gameSpeedSelect.disabled=true;
+ if(gameSpeedSelect)gameSpeedSelect.value="0";
+ panX=(width-LEFT)/2-((gameClockBase-START)/3600)*PX_HOUR;
+ panY=height/2-TOP-((Number(event.km)||0)/MAX_KM)*BASE_H*DIST_SCALE;clamp();
+ document.getElementById("gameOverTime").textContent=fmt(gameClockBase);
+ document.getElementById("gameOverScore").textContent=String(Math.floor(Math.max(0,gameClockBase-START)/1200));
+ document.getElementById("gameOverReason").textContent=(event.trainA?.number||"列車A")+" と "+(event.trainB?.number||"列車B")+" が "+(event.section||"区間")+"〜"+(event.nextStation||"次駅")+" 間で衝突しました。";
+ document.getElementById("collisionImpact").classList.remove("hidden");
+ render();
  window.setTimeout(()=>{
   document.getElementById("collisionImpact").classList.add("hidden");
-  document.getElementById("gameOverOverlay").classList.remove("hidden");
- },2200);
+  document.body.classList.add("game-over-active");
+  const screen=document.getElementById("gameOverOverlay");
+  screen.classList.remove("hidden");
+  screen.setAttribute("aria-hidden","false");
+ },900);
 }
 document.getElementById("gameOverReplay").addEventListener("click",()=>window.location.reload());
 document.getElementById("gameOverViewTimetable").addEventListener("click",()=>document.getElementById("gameOverOverlay").classList.add("hidden"));
@@ -854,7 +861,8 @@ function animationFrame(){
  if(gameOver)return;
  const now=currentTimeSeconds();
  trains();
- const imminent=collisionEvents.find(event=>event.time<=now+0.0001);
+ // 時刻倍率が高くても衝突時刻を飛び越えたフレームで必ず終了判定する。
+ const imminent=collisionEvents.find(event=>Number.isFinite(event.time)&&event.time<=now+0.0001);
  if(imminent){finishGame(imminent);return;}
  const elapsed=Math.max(0,now-lastAnimationGameTime);
  lastAnimationGameTime=now;
