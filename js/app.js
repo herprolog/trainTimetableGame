@@ -522,7 +522,7 @@ function finishLineDrag(){
   if(lineDrag.moved){
    const current=draftAdjustments.get(lineDrag.trainId)||0;
    draftAdjustments.set(lineDrag.trainId,current);
-   scheduleCache=null;updateAdjustmentBar();render();
+   scheduleCache=null;updateAdjustmentBar();refreshSelectedTrainInfo();render();
   }
  }
  lineDrag=null;dragging=false;canvas.style.cursor="crosshair";
@@ -547,7 +547,7 @@ canvas.addEventListener("pointermove",e=>{
    lineDrag.moved=true;pointerMoved=true;
    const delta=lineDrag.initialDelta+Math.max(0,(e.clientX-lineDrag.startX)*3600/PX_HOUR);
    draftAdjustments.set(lineDrag.trainId,delta);
-   scheduleCache=null;updateAdjustmentBar();render();
+   scheduleCache=null;updateAdjustmentBar();refreshSelectedTrainInfo();render();
   }
   return;
  }
@@ -597,13 +597,12 @@ canvas.addEventListener("pointercancel",()=>{lineDrag=null;dragging=false;canvas
 // 仮調整の確定・全取り消し
  document.getElementById("adjustmentConfirm").addEventListener("click",()=>{
   draftAdjustments.forEach((delta,id)=>committedAdjustments.set(id,(committedAdjustments.get(id)||0)+delta));
-  draftAdjustments.clear();scheduleCache=null;updateAdjustmentBar();render();
+  draftAdjustments.clear();scheduleCache=null;updateAdjustmentBar();refreshSelectedTrainInfo();render();
  });
  document.getElementById("adjustmentCancel").addEventListener("click",()=>{
-  draftAdjustments.clear();scheduleCache=null;updateAdjustmentBar();render();
+  draftAdjustments.clear();scheduleCache=null;updateAdjustmentBar();refreshSelectedTrainInfo();render();
  });
-function showTrainInfo(train,stopId){
- selectedTrainId=train.id;selectedStopId=stopId;
+function updateTrainInfoContents(train,stopId){
  const panel=document.getElementById("trainInfoPanel");
  const title=document.getElementById("trainInfoTitle");
  const body=document.getElementById("trainInfoBody");
@@ -611,13 +610,23 @@ function showTrainInfo(train,stopId){
  title.textContent=train.number+"｜"+train.name;
  const rows=train.route.filter(p=>p.showDot).map(p=>{
   const station=stationById.get(p.id),arrival=p.arrival,departure=p.departure;
+  if(!station)return "";
   const active=p.id===stopId;
   return '<tr class="'+(active?'selected-stop':'')+'"><th>'+station[1]+'</th><td>'+fmt(arrival)+'</td><td>'+fmt(departure)+'</td></tr>';
  }).join("");
  body.innerHTML='<div class="train-info-meta"><span>'+typeName+'</span><span>方向：'+(train.direction==="down"?"肥後大津方面":"熊本方面")+'</span><span>'+ (train.day===0?"当日":("+"+train.day+"日")) +'</span></div>'+
   '<div class="train-info-table-wrap"><table class="train-info-table"><thead><tr><th>停車駅</th><th>到着</th><th>出発</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
   '<p class="train-info-note">停車点をクリックすると、その駅の行を強調表示します。</p>';
- panel.classList.remove("hidden");render();
+ panel.classList.remove("hidden");
+}
+function refreshSelectedTrainInfo(){
+ if(!selectedTrainId||document.getElementById("trainInfoPanel").classList.contains("hidden"))return;
+ const current=trains().find(train=>train.id===selectedTrainId);
+ if(current)updateTrainInfoContents(current,selectedStopId);
+}
+function showTrainInfo(train,stopId){
+ selectedTrainId=train.id;selectedStopId=stopId;
+ updateTrainInfoContents(train,stopId);render();
 }
 document.getElementById("trainInfoClose").addEventListener("click",()=>{
  document.getElementById("trainInfoPanel").classList.add("hidden");selectedTrainId=null;selectedStopId=null;render();
@@ -689,6 +698,7 @@ function animationFrame(){
     const event={trainId:selected.train.id,time:now,minutes:randomDelayMinutes()};
     if(applyDelayEvent(selected.train,event)){
      delayEvents.push(event);
+     refreshSelectedTrainInfo();
      gameClockBase=now;
      gameClockStartedAt=performance.now();
      gameSpeed=1;
