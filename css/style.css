@@ -833,3 +833,8 @@ body {
 .game-over-stats strong{color:#0f172a;font:800 27px var(--font-mono);font-variant-numeric:tabular-nums}
 .game-over-note{color:#64748b;font-size:11px}
 @media(max-width:480px){.game-over-panel{padding:24px 18px}.game-over-panel h1{font-size:21px}}
+
+.collision-impact{position:fixed;z-index:190;top:18px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:5px;padding:13px 24px;border:2px solid #dc2626;border-radius:12px;background:#fff;color:#991b1b;box-shadow:0 8px 28px rgba(127,29,29,.3);animation:collision-impact-pulse .45s ease-in-out infinite alternate;white-space:nowrap}
+.collision-impact strong{font-size:23px;font-weight:900;letter-spacing:2px}.collision-impact span{font-size:11px;color:#7f1d1d}
+@keyframes collision-impact-pulse{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.06)}}
+.game-over-actions{display:flex;flex-direction:column;gap:9px;margin-top:20px}.game-over-actions button{width:100%;min-height:44px;font-size:14px;font-weight:700}
