@@ -632,24 +632,20 @@ canvas.addEventListener("wheel",e=>{e.preventDefault();if(e.shiftKey||Math.abs(e
 function findTrainLineAt(x,y,tolerance=18){
  let chosen=null,best=Infinity,chosenRouteIndex=-1,chosenSelected=false,chosenOrder=-1;
  const list=trains();
- // 選択中の列車を優先する。重なったスジでは、最後に描画された（手前に見える）列車を優先する。
+ // 駅での停車・発着を表す同一駅内の横線はドラッグ対象から除外し、
+ // 駅間を走るスジだけを対象にする。これにより駅の重なった停車線を誤選択しない。
  list.forEach((train,trainOrder)=>{
-  for(let i=0;i<train.path.length-1;i++){
-   const p=train.path[i],q=train.path[i+1];
+  for(let i=1;i<train.path.length;i++){
+   const p=train.path[i-1],q=train.path[i];
+   if(!p.station||!q.station||p.station[0]===q.station[0])continue;
    const d=pointSegmentDistance(x,y,xTime(p.time),yDist(p.station[2]),xTime(q.time),yDist(q.station[2]));
-   // 補助点を含め、線分のどちら側の点からもrouteIndexを特定する。
-   let routeIndex=Number.isInteger(p.routeIndex)?p.routeIndex:(Number.isInteger(q.routeIndex)?q.routeIndex:-1);
-   if(routeIndex<0){
-    routeIndex=train.route.reduce((bestIndex,point,index)=>{
-     if(point.id!==p.station.id)return bestIndex;
-     const pointTime=Math.min(Math.abs(point.arrival-p.time),Math.abs(point.departure-p.time));
-     return bestIndex<0||pointTime<Math.min(Math.abs(train.route[bestIndex].arrival-p.time),Math.abs(train.route[bestIndex].departure-p.time))?index:bestIndex;
-    },-1);
-   }
-   if(routeIndex<0)continue;
+   // 駅間線分の始点が属するrouteIndexを使う。終点側の駅indexへずれないようにする。
+   const routeIndex=Number.isInteger(p.routeIndex)?p.routeIndex:-1;
+   if(routeIndex<0||routeIndex>=train.route.length-1)continue;
    const isSelected=train.id===selectedTrainId;
    const tied=Math.abs(d-best)<0.75;
    if(d>best+0.75)continue;
+   // 同距離なら選択中の列車、その次に手前に描画された列車を優先する。
    if(tied&&((chosenSelected&&!isSelected)||(chosenSelected===isSelected&&trainOrder<chosenOrder)))continue;
    best=d;chosen=train;chosenRouteIndex=routeIndex;chosenSelected=isSelected;chosenOrder=trainOrder;
   }
