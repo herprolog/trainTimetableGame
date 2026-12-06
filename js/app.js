@@ -296,7 +296,7 @@ function buildSchedules(firstDay,lastDay){
  });
  return schedules;
 }
-let scheduleCache=null,scheduleCacheKey="";
+let scheduleCache=null,scheduleCacheKey="",collisionEvents=[],gameOver=false;
 function visibleDayRange(){
  const visibleStart=START-panX/PX_HOUR*3600;
  const visibleEnd=START+(width-LEFT-panX)/PX_HOUR*3600;
@@ -337,6 +337,7 @@ function applyScheduleAdjustment(train,adjustment){
  const last=train.route[train.route.length-1];return last.arrival-last.baseArrival;
 }
 function detectSingleTrackConflicts(schedules){
+ collisionEvents=[];
  schedules.forEach(train=>{train.collisionRouteSegments=new Set();});
  const occupancy=[];
  schedules.forEach(train=>{
@@ -364,9 +365,11 @@ function detectSingleTrackConflicts(schedules){
    if(Math.max(a.start,b.start)<Math.min(a.end,b.end)){
     a.train.collisionRouteSegments.add(a.edgeIndex);
     b.train.collisionRouteSegments.add(b.edgeIndex);
+    collisionEvents.push({time:Math.max(a.start,b.start),trainA:a.train,trainB:b.train,section:D.stationRows[a.section][1]});
    }
   }
  }
+ collisionEvents.sort((a,b)=>a.time-b.time);
 }
 function trains(){
  const range=visibleDayRange(),key=range.first+":"+range.last;
@@ -794,8 +797,27 @@ window.addEventListener("resize",resize);
 resize();
 // requestAnimationFrameで毎フレーム描画し、高倍率でも列車と時刻線を滑らかに動かす。
 // 時刻計算はperformance.now()基準なので、描画頻度を上げてもゲーム内の進行速度は変わらない。
+function finishGame(event){
+ if(gameOver)return;
+ gameOver=true;
+ gameClockBase=event.time;
+ gameClockStartedAt=performance.now();
+ gameSpeed=0;
+ gameSpeedSelect.disabled=true;
+ document.getElementById("gameOverTime").textContent=fmt(event.time);
+ document.getElementById("gameOverScore").textContent=String(Math.floor(Math.max(0,event.time-START)/1200));
+ const sectionIndex=D.stationRows.findIndex(s=>s[1]===event.section);
+ const nextStation=sectionIndex>=0&&D.stationRows[sectionIndex+1]?D.stationRows[sectionIndex+1][1]:"隣接駅";
+ document.getElementById("gameOverReason").textContent=event.trainA.number+" と "+event.trainB.number+" が "+event.section+"〜"+nextStation+" 間で衝突しました。";
+ document.getElementById("gameOverOverlay").classList.remove("hidden");
+ render();
+}
 function animationFrame(){
+ if(gameOver)return;
  const now=currentTimeSeconds();
+ trains();
+ const imminent=collisionEvents.find(event=>event.time<=now+0.0001);
+ if(imminent){finishGame(imminent);return;}
  const elapsed=Math.max(0,now-lastAnimationGameTime);
  lastAnimationGameTime=now;
  if(now>=delayGraceUntil&&elapsed>0){
