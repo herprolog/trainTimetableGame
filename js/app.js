@@ -632,20 +632,23 @@ canvas.addEventListener("wheel",e=>{e.preventDefault();if(e.shiftKey||Math.abs(e
 function findTrainLineAt(x,y,tolerance=18){
  let chosen=null,best=Infinity,chosenRouteIndex=-1,chosenSelected=false,chosenOrder=-1;
  const list=trains();
- // 駅での停車・発着を表す同一駅内の横線はドラッグ対象から除外し、
- // 駅間を走るスジだけを対象にする。これにより駅の重なった停車線を誤選択しない。
+ // 描画に使っているpathの全線分を判定対象にする。
+ // 同一駅内の横線も停車時刻を調整するための正規のスジなので除外しない。
  list.forEach((train,trainOrder)=>{
   for(let i=1;i<train.path.length;i++){
    const p=train.path[i-1],q=train.path[i];
-   if(!p.station||!q.station||p.station[0]===q.station[0])continue;
-   const d=pointSegmentDistance(x,y,xTime(p.time),yDist(p.station[2]),xTime(q.time),yDist(q.station[2]));
-   // 駅間線分の始点が属するrouteIndexを使う。終点側の駅indexへずれないようにする。
+   if(!p.station||!q.station)continue;
+   const x1=xTime(p.time),y1=yDist(p.station[2]),x2=xTime(q.time),y2=yDist(q.station[2]);
+   // 同一座標に重なるゼロ長の点だけは、誤選択防止のため除外する。
+   if(Math.abs(x2-x1)<0.01&&Math.abs(y2-y1)<0.01)continue;
+   const d=pointSegmentDistance(x,y,x1,y1,x2,y2);
+   // 線分の始点が属するrouteIndexが、その線分を動かす調整開始位置。
    const routeIndex=Number.isInteger(p.routeIndex)?p.routeIndex:-1;
-   if(routeIndex<0||routeIndex>=train.route.length-1)continue;
+   if(routeIndex<0||routeIndex>=train.route.length)continue;
    const isSelected=train.id===selectedTrainId;
    const tied=Math.abs(d-best)<0.75;
    if(d>best+0.75)continue;
-   // 同距離なら選択中の列車、その次に手前に描画された列車を優先する。
+   // 同距離なら選択中の列車を優先し、さらに同条件なら手前の線分を優先する。
    if(tied&&((chosenSelected&&!isSelected)||(chosenSelected===isSelected&&trainOrder<chosenOrder)))continue;
    best=d;chosen=train;chosenRouteIndex=routeIndex;chosenSelected=isSelected;chosenOrder=trainOrder;
   }
