@@ -601,7 +601,7 @@ window.addEventListener("pointermove",e=>{
   const dx=e.clientX-lineDrag.startX;
   if(Math.abs(dx)>2){
    lineDrag.moved=true;pointerMoved=true;
-   const delta=lineDrag.initialDelta+Math.max(0,dx*3600/PX_HOUR);
+   const delta=lineDrag.initialDelta+dx*3600/PX_HOUR;
    draftAdjustments.set(lineDrag.trainId,{delta,startIndex:lineDrag.startIndex});
    scheduleCache=null;updateAdjustmentBar();refreshSelectedTrainInfo();render();
   }
