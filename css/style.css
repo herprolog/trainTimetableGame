@@ -820,3 +820,16 @@ body {
 .adjustment-state{font-size:12px;font-weight:700;color:#92400e;white-space:nowrap}
 .adjustment-state strong{font-variant-numeric:tabular-nums}
 @media(max-width:600px){.adjustment-bar{bottom:70px;gap:6px;padding:8px}.adjustment-state{font-size:10px}.adjustment-bar .btn{padding:6px 8px}}
+
+/* 衝突発生時のゲームオーバー表示 */
+.game-over-overlay{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(15,23,42,.72);backdrop-filter:blur(3px)}
+.game-over-panel{width:min(460px,100%);padding:30px 28px;background:#fff;border:2px solid #dc2626;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.3);text-align:center}
+.game-over-kicker{margin-bottom:8px;color:#dc2626;font-size:13px;font-weight:900;letter-spacing:3px}
+.game-over-panel h1{margin:0 0 12px;color:#991b1b;font-size:25px}
+.game-over-reason{margin:0 auto 20px;color:#475569;font-size:13px;line-height:1.7}
+.game-over-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 16px}
+.game-over-stats>div{display:flex;flex-direction:column;gap:7px;padding:14px 8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px}
+.game-over-stats span{color:#64748b;font-size:11px;font-weight:700}
+.game-over-stats strong{color:#0f172a;font:800 27px var(--font-mono);font-variant-numeric:tabular-nums}
+.game-over-note{color:#64748b;font-size:11px}
+@media(max-width:480px){.game-over-panel{padding:24px 18px}.game-over-panel h1{font-size:21px}}
