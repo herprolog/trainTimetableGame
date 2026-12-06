@@ -485,7 +485,7 @@ function render(){
   const color=colors[train.type]||colors.local;
   const isDraft=draftAdjustments.has(train.id),isCommitted=committedAdjustments.has(train.id);
   ctx.save();ctx.strokeStyle=isDraft?"#d97706":isCommitted?"#059669":color;ctx.lineWidth=isDraft?2.8:isCommitted?2.4:1.8;ctx.globalAlpha=.95;
-  ctx.setLineDash(isDraft?[7,4]:isCommitted?[2,3]:(train.exact?[]:[4,3]));ctx.beginPath();
+  ctx.setLineDash(isDraft?[7,4]:isCommitted?[]:(train.exact?[]:[4,3]));ctx.beginPath();
   path.forEach((p,i)=>{const x=xTime(p.time),y=yDist(p.station[2]);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
   ctx.stroke();ctx.setLineDash([]);
   path.forEach((p,i)=>{
