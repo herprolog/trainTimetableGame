@@ -813,3 +813,10 @@ body {
   text-align: center;
   pointer-events: none;
 }
+
+
+/* スジの仮調整・確定状態 */
+.adjustment-bar{position:absolute;left:50%;bottom:58px;transform:translateX(-50%);z-index:32;display:flex;align-items:center;gap:10px;padding:9px 13px;background:#fff;border:1px solid #d97706;border-radius:9px;box-shadow:0 4px 16px rgba(15,23,42,.18)}
+.adjustment-state{font-size:12px;font-weight:700;color:#92400e;white-space:nowrap}
+.adjustment-state strong{font-variant-numeric:tabular-nums}
+@media(max-width:600px){.adjustment-bar{bottom:70px;gap:6px;padding:8px}.adjustment-state{font-size:10px}.adjustment-bar .btn{padding:6px 8px}}
