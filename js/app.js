@@ -296,7 +296,7 @@ function buildSchedules(firstDay,lastDay){
  });
  return schedules;
 }
-let scheduleCache=null,scheduleCacheKey="",collisionEvents=[],gameOver=false;
+let scheduleCache=null,scheduleCacheKey="",collisionEvents=[],gameOver=false,activeCollision=null;
 function visibleDayRange(){
  const visibleStart=START-panX/PX_HOUR*3600;
  const visibleEnd=START+(width-LEFT-panX)/PX_HOUR*3600;
@@ -375,7 +375,7 @@ function detectSingleTrackConflicts(schedules){
    if(Math.max(a.start,b.start)<Math.min(a.end,b.end)){
     a.train.collisionRouteSegments.add(a.edgeIndex);
     b.train.collisionRouteSegments.add(b.edgeIndex);
-    collisionEvents.push({time:Math.max(a.start,b.start),trainA:a.train,trainB:b.train,section:D.stationRows[a.section][1]});
+    collisionEvents.push({time:Math.max(a.start,b.start),trainA:a.train,trainB:b.train,section:D.stationRows[a.section][1],nextStation:D.stationRows[a.section+1][1],km:(D.stationRows[a.section][2]+D.stationRows[a.section+1][2])/2});
    }
   }
  }
@@ -594,6 +594,14 @@ function render(){
   if(s[4]){ctx.strokeStyle="#cbd5e1";ctx.lineWidth=1;ctx.strokeRect(14,y-9,94,18);}
   ctx.fillStyle=s[4]?"#0f172a":"#64748b";ctx.font=s[4]?"bold 11px sans-serif":"10px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(s[1],60,y);
  });
+ // 衝突地点をダイヤ上に大きく表示する。
+ if(activeCollision){
+  const cx=xTime(activeCollision.time),cy=yDist(activeCollision.km);
+  ctx.save();ctx.fillStyle="rgba(220,38,38,.18)";ctx.beginPath();ctx.arc(cx,cy,24,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="#dc2626";ctx.lineWidth=4;ctx.beginPath();ctx.arc(cx,cy,19,0,Math.PI*2);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(cx-13,cy-13);ctx.lineTo(cx+13,cy+13);ctx.moveTo(cx+13,cy-13);ctx.lineTo(cx-13,cy+13);ctx.stroke();
+  ctx.fillStyle="#b91c1c";ctx.font="bold 16px sans-serif";ctx.textAlign="center";ctx.textBaseline="bottom";ctx.fillText("衝突発生！",cx,cy-29);ctx.restore();
+ }
  // Scrollbars
  const trackH=height-24,contentH=BASE_H*DIST_SCALE,scrollY=Math.max(0,TOP+contentH-height),thumbH=Math.max(30,Math.min(trackH,height/contentH*trackH));
  if(scrollY>0){const ty=10+(-panY/scrollY)*(trackH-thumbH);ctx.fillStyle="rgba(15,23,42,.16)";ctx.fillRect(width-10,10,6,trackH);ctx.fillStyle="rgba(100,116,139,.55)";ctx.fillRect(width-10,ty,6,thumbH);}
@@ -813,19 +821,21 @@ resize();
 // 時刻計算はperformance.now()基準なので、描画頻度を上げてもゲーム内の進行速度は変わらない。
 function finishGame(event){
  if(gameOver)return;
- gameOver=true;
- gameClockBase=event.time;
- gameClockStartedAt=performance.now();
- gameSpeed=0;
- gameSpeedSelect.disabled=true;
+ gameOver=true;activeCollision=event;
+ gameClockBase=event.time;gameClockStartedAt=performance.now();gameSpeed=0;gameSpeedSelect.disabled=true;
+ panX=(width-LEFT)/2-((event.time-START)/3600)*PX_HOUR;
+ panY=height/2-TOP-(event.km/MAX_KM)*BASE_H*DIST_SCALE;clamp();
  document.getElementById("gameOverTime").textContent=fmt(event.time);
  document.getElementById("gameOverScore").textContent=String(Math.floor(Math.max(0,event.time-START)/1200));
- const sectionIndex=D.stationRows.findIndex(s=>s[1]===event.section);
- const nextStation=sectionIndex>=0&&D.stationRows[sectionIndex+1]?D.stationRows[sectionIndex+1][1]:"隣接駅";
- document.getElementById("gameOverReason").textContent=event.trainA.number+" と "+event.trainB.number+" が "+event.section+"〜"+nextStation+" 間で衝突しました。";
- document.getElementById("gameOverOverlay").classList.remove("hidden");
- render();
+ document.getElementById("gameOverReason").textContent=event.trainA.number+" と "+event.trainB.number+" が "+event.section+"〜"+event.nextStation+" 間で衝突しました。";
+ document.getElementById("collisionImpact").classList.remove("hidden");render();
+ window.setTimeout(()=>{
+  document.getElementById("collisionImpact").classList.add("hidden");
+  document.getElementById("gameOverOverlay").classList.remove("hidden");
+ },2200);
 }
+document.getElementById("gameOverReplay").addEventListener("click",()=>window.location.reload());
+document.getElementById("gameOverViewTimetable").addEventListener("click",()=>document.getElementById("gameOverOverlay").classList.add("hidden"));
 function animationFrame(){
  if(gameOver)return;
  const now=currentTimeSeconds();
