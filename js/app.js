@@ -807,6 +807,7 @@ function animationFrame(){
     const event={trainId:selected.train.id,time:now,minutes:randomDelayMinutes()};
     if(applyDelayEvent(selected.train,event)){
      delayEvents.push(event);
+     detectSingleTrackConflicts(trains());
      refreshSelectedTrainInfo();
      gameClockBase=now;
      gameClockStartedAt=performance.now();
