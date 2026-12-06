@@ -539,7 +539,8 @@ function findTrainLineAt(x,y){
    if(d<best){best=d;chosen=train;chosenRouteIndex=p.routeIndex??0;}
   }
  });
- return best<=8&&chosen?{train:chosen,routeIndex:chosenRouteIndex}:null;
+ // 細いスジをつかみやすくするため、線の中心から18px以内をドラッグ対象にする。
+ return best<=18&&chosen?{train:chosen,routeIndex:chosenRouteIndex}:null;
 }
 function updateAdjustmentBar(){
  const bar=document.getElementById("adjustmentBar");
@@ -573,6 +574,7 @@ canvas.addEventListener("pointerdown",e=>{
 });
 canvas.addEventListener("pointermove",e=>{
  if(lineDrag){
+  e.preventDefault();
   const moved=Math.abs(e.clientX-lineDrag.startX)>3;
   if(moved){
    lineDrag.moved=true;pointerMoved=true;
@@ -586,10 +588,12 @@ canvas.addEventListener("pointermove",e=>{
  if(Math.abs(e.clientX-dragX)>4||Math.abs(e.clientY-dragY)>4)pointerMoved=true;
  panX=startPanX+(e.clientX-dragX);panY=startPanY+(e.clientY-dragY);clamp();render();
 });
-canvas.addEventListener("pointerup",()=>{
+function endPointerInteraction(){
  if(lineDrag){finishLineDrag();suppressClick=pointerMoved;return;}
  dragging=false;canvas.style.cursor="crosshair";suppressClick=pointerMoved;
-});
+}
+canvas.addEventListener("pointerup",endPointerInteraction);
+canvas.addEventListener("pointercancel",endPointerInteraction);
 // クリック位置に最も近いスジ、または停車点を選択する
 function pointSegmentDistance(px,py,x1,y1,x2,y2){
  const dx=x2-x1,dy=y2-y1,len=dx*dx+dy*dy;
@@ -624,7 +628,7 @@ canvas.addEventListener("click",e=>{
  });
  if(lineChoice&&lineDistance<=8){showTrainInfo(lineChoice,null);return;}
 });
-canvas.addEventListener("pointercancel",()=>{lineDrag=null;dragging=false;canvas.style.cursor="crosshair";});
+
 // 仮調整の確定・全取り消し
  document.getElementById("adjustmentConfirm").addEventListener("click",()=>{
   draftAdjustments.forEach((adjustment,id)=>committedAdjustments.set(id,adjustment));
