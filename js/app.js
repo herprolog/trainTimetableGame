@@ -485,8 +485,6 @@ function render(){
    ctx.beginPath();ctx.moveTo(xTime(p.time),yDist(p.station[2]));ctx.lineTo(xTime(q.time),yDist(q.station[2]));ctx.stroke();
   }
   ctx.setLineDash([]);
-  path.forEach((p,i)=>{const x=xTime(p.time),y=yDist(p.station[2]);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
-  ctx.stroke();ctx.setLineDash([]);
   path.forEach((p,i)=>{
    const x=xTime(p.time),y=yDist(p.station[2]);
    if(p.showDot&&x>=LEFT-3&&x<=width+3&&y>=0&&y<=height){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,2.6,0,Math.PI*2);ctx.fill();}
