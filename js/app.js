@@ -323,10 +323,8 @@ function trains(){
  if(!scheduleCache||scheduleCacheKey!==key){
   scheduleCache=buildSchedules(range.first,range.last);scheduleCacheKey=key;
   scheduleCache.forEach(train=>{
-   const committed=committedAdjustments.get(train.id);
-   const draft=draftAdjustments.get(train.id);
-   if(committed)applyScheduleAdjustment(train,committed);
-   if(draft)applyScheduleAdjustment(train,draft);
+   const adjustment=draftAdjustments.get(train.id)||committedAdjustments.get(train.id);
+   if(adjustment)applyScheduleAdjustment(train,adjustment);
   });
   // 折り返し駅では、前列車の到着と後列車の到着、前列車の出発と後列車の出発を同期。
   // 片側のスジを動かした場合も、同じ編成の折り返し先へ変更を伝播する。
@@ -563,7 +561,7 @@ canvas.addEventListener("pointerdown",e=>{
  pointerMoved=false;dragX=e.clientX;dragY=e.clientY;startPanX=panX;startPanY=panY;
  if(target){
   const existing=draftAdjustments.get(target.id)||committedAdjustments.get(target.id);
-  const initial=existing?existing.delta:0;
+  const initial=existing&&existing.startIndex===hit.routeIndex?existing.delta:0;
   lineDrag={trainId:target.id,startX:e.clientX,initialDelta:initial,startIndex:hit.routeIndex,moved:false};
   canvas.style.cursor="ew-resize";
  }else{
