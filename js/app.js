@@ -321,18 +321,28 @@ function recoverDwellTimes(train,startIndex,excludeStartIndex){
   p.waitStart=p.departure;p.waitEnd=p.departure;
  }
 }
-function applyScheduleAdjustment(train,adjustment){
- if(!adjustment||!train.route.length)return 0;
- const delta=typeof adjustment==="number"?adjustment:adjustment.delta;
- const startIndex=typeof adjustment==="number"?0:Math.max(0,Math.min(train.route.length-1,adjustment.startIndex||0));
- if(!delta)return 0;
- // 選択したスジの始点より前は固定する。駅の到着時刻は維持し、出発時刻から後ろを動かす。
- for(let i=startIndex;i<train.route.length;i++){
-  const p=train.route[i];
-  if(i===startIndex&&p.showDot){p.departure+=delta;p.waitStart+=delta;p.waitEnd+=delta;}
-  else{p.arrival+=delta;p.departure+=delta;p.waitStart+=delta;p.waitEnd+=delta;}
- }
- recoverDwellTimes(train,startIndex,startIndex);
+function adjustmentList(adjustment){
+ if(!adjustment)return [];
+ return Array.isArray(adjustment)?adjustment:[adjustment];
+}
+function adjustmentDeltaAt(adjustment,startIndex){
+ return adjustmentList(adjustment).filter(item=>item.startIndex===startIndex).reduce((sum,item)=>sum+(Number(item.delta)||0),0);
+}
+function applyScheduleAdjustment(train,adjustments){
+ if(!adjustments||!train.route.length)return 0;
+ // 同じ列車に対する複数の調整を順番に適用する。後から動かした区間も前の調整を消さない。
+ adjustmentList(adjustments).forEach(adjustment=>{
+  const delta=typeof adjustment==="number"?adjustment:Number(adjustment.delta)||0;
+  const startIndex=typeof adjustment==="number"?0:Math.max(0,Math.min(train.route.length-1,adjustment.startIndex||0));
+  if(!delta)return;
+  // 選択したスジの始点より前は固定する。駅の到着時刻は維持し、出発時刻から後ろを動かす。
+  for(let i=startIndex;i<train.route.length;i++){
+   const p=train.route[i];
+   if(i===startIndex&&p.showDot){p.departure+=delta;p.waitStart+=delta;p.waitEnd+=delta;}
+   else{p.arrival+=delta;p.departure+=delta;p.waitStart+=delta;p.waitEnd+=delta;}
+  }
+  recoverDwellTimes(train,startIndex,startIndex);
+ });
  rebuildTrainPath(train);
  const last=train.route[train.route.length-1];return last.arrival-last.baseArrival;
 }
@@ -389,7 +399,7 @@ function trains(){
     if(!to||!from.route.length||!to.route.length)return;
     const last=from.route[from.route.length-1],first=to.route[0];
     const toAdjustment=draftAdjustments.get(to.id)||committedAdjustments.get(to.id);
-    const ownFirstDelta=toAdjustment&&toAdjustment.startIndex===0?toAdjustment.delta:0;
+    const ownFirstDelta=adjustmentDeltaAt(toAdjustment,0);
     const desiredDeparture=Math.max(last.arrival+60,last.baseDeparture,last.departure,first.baseDeparture+ownFirstDelta);
     const oldArrival=first.arrival,oldDeparture=first.departure,shift=desiredDeparture-oldDeparture;
     if(Math.abs(last.arrival-oldArrival)>0.001||Math.abs(shift)>0.001){
@@ -622,7 +632,7 @@ function updateAdjustmentBar(){
 function finishLineDrag(){
  if(lineDrag){
   if(lineDrag.moved){
-   const current=draftAdjustments.get(lineDrag.trainId)||0;
+   const current=draftAdjustments.get(lineDrag.trainId)||[];
    draftAdjustments.set(lineDrag.trainId,current);
    scheduleCache=null;updateAdjustmentBar();refreshSelectedTrainInfo();render();
   }
@@ -653,7 +663,11 @@ window.addEventListener("pointermove",e=>{
   if(Math.abs(dx)>2){
    lineDrag.moved=true;pointerMoved=true;
    const delta=lineDrag.initialDelta+dx*3600/PX_HOUR;
-   draftAdjustments.set(lineDrag.trainId,{delta,startIndex:lineDrag.startIndex});
+   const adjustments=[...(draftAdjustments.get(lineDrag.trainId)||committedAdjustments.get(lineDrag.trainId)||[])];
+   const existingIndex=adjustments.findIndex(item=>item.startIndex===lineDrag.startIndex);
+   if(existingIndex>=0)adjustments[existingIndex]={delta,startIndex:lineDrag.startIndex};
+   else adjustments.push({delta,startIndex:lineDrag.startIndex});
+   draftAdjustments.set(lineDrag.trainId,adjustments);
    scheduleCache=null;updateAdjustmentBar();refreshSelectedTrainInfo();render();
   }
   return;
