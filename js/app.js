@@ -310,9 +310,11 @@ function applyScheduleAdjustment(train,adjustment){
   if(i===startIndex&&p.showDot){p.departure+=delta;p.waitStart+=delta;p.waitEnd+=delta;}
   else{p.arrival+=delta;p.departure+=delta;p.waitStart+=delta;p.waitEnd+=delta;}
  }
- // 停車時間は可能な範囲で1分に回復させる。ただし元ダイヤの時刻より
- // 早くならないことを優先し、各駅の到着・出発を元時刻より前にしない。
- for(let i=startIndex;i<train.route.length;i++){
+ // 停車時間は可能な範囲で1分に回復させる。ただしドラッグ開始駅は
+ // 移動の基準点なので回復対象から除外し、始点の出発時刻の移動量を保持する。
+ // 回復はその次の駅から行い、元ダイヤより早い時刻にはしない。
+ const recoveryStart=startIndex+(train.route[startIndex].showDot?1:0);
+ for(let i=recoveryStart;i<train.route.length;i++){
   const stop=train.route[i];
   if(stop.showDot){
    const targetDeparture=Math.max(stop.arrival+60,stop.baseDeparture);
