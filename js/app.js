@@ -35,8 +35,8 @@ function rebuildTrainPath(train){
  train.route.forEach((p,i)=>{
   const station=pointStation(p),wait=train.waits.get(i)||0;
   if(!station)return;
-  train.path.push({station,time:p.arrival,showDot:p.showDot});
-  if(p.departure>p.arrival)train.path.push({station,time:p.departure,showDot:false});
+  train.path.push({station,time:p.arrival,showDot:p.showDot,routeIndex:i});
+  if(p.departure>p.arrival)train.path.push({station,time:p.departure,showDot:false,routeIndex:i});
   if(wait){
    train.waitSegments.push({station,start:p.waitStart,end:p.waitEnd});
    train.path.push({station,time:p.waitEnd,showDot:false});
@@ -297,33 +297,62 @@ function visibleDayRange(){
  const horizon=Math.max(visibleEnd,currentTimeSeconds());
  return {first:Math.max(0,Math.floor((visibleStart-START)/86400)-1),last:Math.max(0,Math.floor((horizon-START)/86400)+1)};
 }
-function applyScheduleAdjustment(train,delta){
- if(!delta)return;
- train.route.forEach(p=>{p.arrival+=delta;p.departure+=delta;p.waitStart+=delta;p.waitEnd+=delta;});
+function applyScheduleAdjustment(train,adjustment){
+ if(!adjustment||!train.route.length)return 0;
+ const delta=typeof adjustment==="number"?adjustment:adjustment.delta;
+ const startIndex=typeof adjustment==="number"?0:Math.max(0,Math.min(train.route.length-1,adjustment.startIndex||0));
+ if(!delta)return 0;
+ // 選択したスジの始点より前は固定する。駅の到着時刻は維持し、出発時刻から後ろを動かす。
+ for(let i=startIndex;i<train.route.length;i++){
+  const p=train.route[i];
+  if(i===startIndex&&p.showDot){p.departure+=delta;p.waitStart+=delta;p.waitEnd+=delta;}
+  else{p.arrival+=delta;p.departure+=delta;p.waitStart+=delta;p.waitEnd+=delta;}
+ }
  // 停車時間が1分を超える駅は1分に短縮し、その分だけ後続時刻を前倒しする。
- for(let i=0;i<train.route.length;i++){
-  const stop=train.route[i];
-  if(!stop.showDot)continue;
-  const dwell=stop.departure-stop.arrival;
-  if(dwell<=60)continue;
-  const recovery=dwell-60;
-  stop.departure-=recovery;
-  stop.waitStart-=recovery;stop.waitEnd-=recovery;
-  for(let j=i+1;j<train.route.length;j++){
-   const p=train.route[j];p.arrival-=recovery;p.departure-=recovery;p.waitStart-=recovery;p.waitEnd-=recovery;
-  }
+ for(let i=startIndex;i<train.route.length;i++){
+  const stop=train.route[i];if(!stop.showDot)continue;
+  const dwell=stop.departure-stop.arrival;if(dwell<=60)continue;
+  const recovery=dwell-60;stop.departure-=recovery;stop.waitStart-=recovery;stop.waitEnd-=recovery;
+  for(let j=i+1;j<train.route.length;j++){const p=train.route[j];p.arrival-=recovery;p.departure-=recovery;p.waitStart-=recovery;p.waitEnd-=recovery;}
  }
  rebuildTrainPath(train);
+ const last=train.route[train.route.length-1];return last.arrival-last.baseArrival;
 }
 function trains(){
  const range=visibleDayRange(),key=range.first+":"+range.last;
  if(!scheduleCache||scheduleCacheKey!==key){
   scheduleCache=buildSchedules(range.first,range.last);scheduleCacheKey=key;
   scheduleCache.forEach(train=>{
-   const committed=committedAdjustments.get(train.id)||0;
-   const draft=draftAdjustments.get(train.id)||0;
-   applyScheduleAdjustment(train,committed+draft);
+   const committed=committedAdjustments.get(train.id);
+   const draft=draftAdjustments.get(train.id);
+   if(committed)applyScheduleAdjustment(train,committed);
+   if(draft)applyScheduleAdjustment(train,draft);
   });
+  // 折り返し駅では、前列車の到着と後列車の到着、前列車の出発と後列車の出発を同期。
+  // 片側のスジを動かした場合も、同じ編成の折り返し先へ変更を伝播する。
+  const byKey=new Map(scheduleCache.map(train=>[train.day+":"+train.number,train]));
+  const links=validatedTurnbacks();
+  for(let pass=0;pass<Math.max(1,links.length);pass++){
+   let changed=false;
+   links.forEach(link=>{
+    scheduleCache.filter(train=>train.number===link.from).forEach(from=>{
+     const to=byKey.get(from.day+":"+link.to);
+     if(!to||!from.route.length||!to.route.length)return;
+     const last=from.route[from.route.length-1],first=to.route[0];
+     const shift=last.arrival-first.arrival;
+     if(Math.abs(shift)>0.001){
+      to.route.forEach(p=>{p.arrival+=shift;p.departure+=shift;p.waitStart+=shift;p.waitEnd+=shift;});
+      rebuildTrainPath(to);changed=true;
+     }
+     if(Math.abs(last.departure-first.departure)>0.001){
+      last.departure=first.departure;last.waitStart=last.departure;last.waitEnd=last.departure;
+      rebuildTrainPath(from);changed=true;
+     }
+    });
+   });
+   if(!changed)break;
+  }
+  scheduleCache.forEach(rebuildTrainPath);
  }
  return scheduleCache;
 }
