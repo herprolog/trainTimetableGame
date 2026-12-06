@@ -621,7 +621,7 @@ function render(){
 
 canvas.addEventListener("wheel",e=>{e.preventDefault();if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))panX-=e.deltaY||e.deltaX;else panY-=e.deltaY;clamp();render();},{passive:false});
 function findTrainLineAt(x,y,tolerance=18){
- let chosen=null,best=Infinity,chosenRouteIndex=-1,chosenSelected=false;
+ let chosen=null,best=Infinity,chosenRouteIndex=-1,chosenSelected=false,chosenOrder=-1;
  const list=trains();
  // 選択中の列車を優先する。重なったスジでは、最後に描画された（手前に見える）列車を優先する。
  list.forEach((train,trainOrder)=>{
@@ -641,8 +641,8 @@ function findTrainLineAt(x,y,tolerance=18){
    const isSelected=train.id===selectedTrainId;
    const tied=Math.abs(d-best)<0.75;
    if(d>best+0.75)continue;
-   if(tied&&isSelected&&!chosenSelected||tied&&isSelected===chosenSelected&&trainOrder<chosen.order)continue;
-   best=d;chosen=train;chosenRouteIndex=routeIndex;chosenSelected=isSelected;chosen.order=trainOrder;
+   if(tied&&((chosenSelected&&!isSelected)||(chosenSelected===isSelected&&trainOrder<chosenOrder)))continue;
+   best=d;chosen=train;chosenRouteIndex=routeIndex;chosenSelected=isSelected;chosenOrder=trainOrder;
   }
  });
  return best<=tolerance&&chosen?{train:chosen,routeIndex:chosenRouteIndex}:null;
