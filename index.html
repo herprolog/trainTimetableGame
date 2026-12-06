@@ -30,6 +30,18 @@
       <div class="train-info-header"><strong id="trainInfoTitle">列車情報</strong><button id="trainInfoClose" type="button" aria-label="閉じる">×</button></div>
       <div id="trainInfoBody" class="train-info-body"></div>
     </section>
+    <section id="gameOverOverlay" class="game-over-overlay hidden" role="alertdialog" aria-modal="true" aria-labelledby="gameOverTitle">
+      <div class="game-over-panel">
+        <div class="game-over-kicker">GAME OVER</div>
+        <h1 id="gameOverTitle">衝突が発生しました</h1>
+        <p id="gameOverReason" class="game-over-reason"></p>
+        <div class="game-over-stats">
+          <div><span>衝突発生時刻</span><strong id="gameOverTime">--:--</strong></div>
+          <div><span>最終スコア</span><strong id="gameOverScore">0</strong></div>
+        </div>
+        <p class="game-over-note">衝突が発生したため、ゲームを終了しました。</p>
+      </div>
+    </section>
     <div id="adjustmentBar" class="adjustment-bar hidden" role="group" aria-label="スジ調整の確定">
       <span class="adjustment-state">仮調整状態：<strong id="adjustmentCount">0</strong>本</span>
       <button id="adjustmentConfirm" class="btn btn-success" type="button">確定</button>
@@ -48,6 +60,6 @@
   </main>
   <div id="stationHint" class="station-hint" role="status" aria-live="polite"></div>
   <script src="js/data.js?v=express-refuge-wait-20261203"></script>
-  <script src="js/app.js?v=single-track-conflict-highlight-20261206"></script>
+  <script src="js/app.js?v=collision-gameover-20261206"></script>
 </body>
 </html>
