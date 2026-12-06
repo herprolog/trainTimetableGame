@@ -620,29 +620,32 @@ function render(){
 }
 
 canvas.addEventListener("wheel",e=>{e.preventDefault();if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))panX-=e.deltaY||e.deltaX;else panY-=e.deltaY;clamp();render();},{passive:false});
-function findTrainLineAt(x,y){
- let chosen=null,best=Infinity,chosenRouteIndex=-1;
- trains().forEach(train=>{
+function findTrainLineAt(x,y,tolerance=18){
+ let chosen=null,best=Infinity,chosenRouteIndex=-1,chosenSelected=false;
+ const list=trains();
+ // 選択中の列車を優先する。重なったスジでは、最後に描画された（手前に見える）列車を優先する。
+ list.forEach((train,trainOrder)=>{
   for(let i=0;i<train.path.length-1;i++){
    const p=train.path[i],q=train.path[i+1];
    const d=pointSegmentDistance(x,y,xTime(p.time),yDist(p.station[2]),xTime(q.time),yDist(q.station[2]));
-   if(d>=best)continue;
-   // 時刻の現在値では絞り込まず、画面内に描画された未来のスジも同じように選択可能にする。
-   // routeIndexがない補助点は、同じ駅・時刻に対応するroute上の点から特定する。
-   let routeIndex=p.routeIndex;
-   if(!Number.isInteger(routeIndex)){
+   // 補助点を含め、線分のどちら側の点からもrouteIndexを特定する。
+   let routeIndex=Number.isInteger(p.routeIndex)?p.routeIndex:(Number.isInteger(q.routeIndex)?q.routeIndex:-1);
+   if(routeIndex<0){
     routeIndex=train.route.reduce((bestIndex,point,index)=>{
      if(point.id!==p.station.id)return bestIndex;
      const pointTime=Math.min(Math.abs(point.arrival-p.time),Math.abs(point.departure-p.time));
      return bestIndex<0||pointTime<Math.min(Math.abs(train.route[bestIndex].arrival-p.time),Math.abs(train.route[bestIndex].departure-p.time))?index:bestIndex;
     },-1);
    }
-   if(routeIndex<0)return;
-   best=d;chosen=train;chosenRouteIndex=routeIndex;
+   if(routeIndex<0)continue;
+   const isSelected=train.id===selectedTrainId;
+   const tied=Math.abs(d-best)<0.75;
+   if(d>best+0.75)continue;
+   if(tied&&isSelected&&!chosenSelected||tied&&isSelected===chosenSelected&&trainOrder<chosen.order)continue;
+   best=d;chosen=train;chosenRouteIndex=routeIndex;chosenSelected=isSelected;chosen.order=trainOrder;
   }
  });
- // 細いスジをつかみやすくするため、線の中心から18px以内をドラッグ対象にする。
- return best<=18&&chosen?{train:chosen,routeIndex:chosenRouteIndex}:null;
+ return best<=tolerance&&chosen?{train:chosen,routeIndex:chosenRouteIndex}:null;
 }
 function updateAdjustmentBar(){
  const bar=document.getElementById("adjustmentBar");
@@ -731,15 +734,8 @@ canvas.addEventListener("click",e=>{
   if(d<dotDistance){dotDistance=d;dotChoice={train,stopId:p.id,index};}
  }));
  if(dotChoice&&dotDistance<=11){showTrainInfo(dotChoice.train,dotChoice.stopId);return;}
- let lineChoice=null,lineDistance=Infinity;
- list.forEach(train=>{
-  for(let i=0;i<train.path.length-1;i++){
-   const p=train.path[i],q=train.path[i+1];
-   const d=pointSegmentDistance(x,y,xTime(p.time),yDist(p.station[2]),xTime(q.time),yDist(q.station[2]));
-   if(d<lineDistance){lineDistance=d;lineChoice=train;}
-  }
- });
- if(lineChoice&&lineDistance<=8){showTrainInfo(lineChoice,null);return;}
+ const lineHit=findTrainLineAt(x,y,8);
+ if(lineHit){showTrainInfo(lineHit.train,null);return;}
 });
 
 // 仮調整の確定・全取り消し
