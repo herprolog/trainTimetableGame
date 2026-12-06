@@ -6,6 +6,9 @@ let PX_HOUR=0, DEFAULT_PX_HOUR=0, DIST_SCALE=1, DEFAULT_DIST_SCALE=1, initialize
 let panX=-2*PX_HOUR, panY=0, dragging=false, dragX=0, dragY=0, startPanX=0, startPanY=0;
 let width=0,height=0,dpr=1, pointerMoved=false, suppressClick=false, hintTimer=null;
 let selectedTrainId=null, selectedStopId=null;
+// スジ調整は元の時刻表を変更せず、確定分と下書き分を別管理する。
+const committedAdjustments=new Map(), draftAdjustments=new Map();
+let lineDrag=null, adjustmentBar=null;
 const stationIndex=new Map(D.stationRows.map((s,i)=>[s[0],i]));
 const stationById=new Map(D.stationRows.map(s=>[s[0],s]));
 const colors={local:"#111827",rapid:"#1d4ed8",express:"#b91c1c"};
@@ -294,9 +297,34 @@ function visibleDayRange(){
  const horizon=Math.max(visibleEnd,currentTimeSeconds());
  return {first:Math.max(0,Math.floor((visibleStart-START)/86400)-1),last:Math.max(0,Math.floor((horizon-START)/86400)+1)};
 }
+function applyScheduleAdjustment(train,delta){
+ if(!delta)return;
+ train.route.forEach(p=>{p.arrival+=delta;p.departure+=delta;p.waitStart+=delta;p.waitEnd+=delta;});
+ // 停車時間が1分を超える駅は1分に短縮し、その分だけ後続時刻を前倒しする。
+ for(let i=0;i<train.route.length;i++){
+  const stop=train.route[i];
+  if(!stop.showDot)continue;
+  const dwell=stop.departure-stop.arrival;
+  if(dwell<=60)continue;
+  const recovery=dwell-60;
+  stop.departure-=recovery;
+  stop.waitStart-=recovery;stop.waitEnd-=recovery;
+  for(let j=i+1;j<train.route.length;j++){
+   const p=train.route[j];p.arrival-=recovery;p.departure-=recovery;p.waitStart-=recovery;p.waitEnd-=recovery;
+  }
+ }
+ rebuildTrainPath(train);
+}
 function trains(){
  const range=visibleDayRange(),key=range.first+":"+range.last;
- if(!scheduleCache||scheduleCacheKey!==key){scheduleCache=buildSchedules(range.first,range.last);scheduleCacheKey=key;}
+ if(!scheduleCache||scheduleCacheKey!==key){
+  scheduleCache=buildSchedules(range.first,range.last);scheduleCacheKey=key;
+  scheduleCache.forEach(train=>{
+   const committed=committedAdjustments.get(train.id)||0;
+   const draft=draftAdjustments.get(train.id)||0;
+   applyScheduleAdjustment(train,committed+draft);
+  });
+ }
  return scheduleCache;
 }
 
@@ -407,8 +435,9 @@ function render(){
  renderedTrains.forEach(train=>{
   const path=train.path;if(path.length<2)return;
   const color=colors[train.type]||colors.local;
-  ctx.save();ctx.strokeStyle=color;ctx.lineWidth=1.8;ctx.globalAlpha=.86;
-  ctx.setLineDash(train.exact?[]:[4,3]);ctx.beginPath();
+  const isDraft=draftAdjustments.has(train.id),isCommitted=committedAdjustments.has(train.id);
+  ctx.save();ctx.strokeStyle=isDraft?"#d97706":isCommitted?"#059669":color;ctx.lineWidth=isDraft?2.8:isCommitted?2.4:1.8;ctx.globalAlpha=.95;
+  ctx.setLineDash(isDraft?[7,4]:isCommitted?[2,3]:(train.exact?[]:[4,3]));ctx.beginPath();
   path.forEach((p,i)=>{const x=xTime(p.time),y=yDist(p.station[2]);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
   ctx.stroke();ctx.setLineDash([]);
   path.forEach((p,i)=>{
@@ -472,9 +501,62 @@ function render(){
 }
 
 canvas.addEventListener("wheel",e=>{e.preventDefault();if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))panX-=e.deltaY||e.deltaX;else panY-=e.deltaY;clamp();render();},{passive:false});
-canvas.addEventListener("pointerdown",e=>{dragging=true;pointerMoved=false;dragX=e.clientX;dragY=e.clientY;startPanX=panX;startPanY=panY;canvas.setPointerCapture(e.pointerId);canvas.style.cursor="grabbing";});
-canvas.addEventListener("pointermove",e=>{if(!dragging)return;if(Math.abs(e.clientX-dragX)>4||Math.abs(e.clientY-dragY)>4)pointerMoved=true;panX=startPanX+(e.clientX-dragX);panY=startPanY+(e.clientY-dragY);clamp();render();});
+function findTrainLineAt(x,y){
+ let chosen=null,best=Infinity;
+ trains().forEach(train=>{
+  for(let i=0;i<train.path.length-1;i++){
+   const p=train.path[i],q=train.path[i+1];
+   const d=pointSegmentDistance(x,y,xTime(p.time),yDist(p.station[2]),xTime(q.time),yDist(q.station[2]));
+   if(d<best){best=d;chosen=train;}
+  }
+ });
+ return best<=8?chosen:null;
+}
+function updateAdjustmentBar(){
+ const bar=document.getElementById("adjustmentBar");
+ bar.classList.toggle("hidden",draftAdjustments.size===0);
+ if(draftAdjustments.size){document.getElementById("adjustmentCount").textContent=String(draftAdjustments.size);}
+}
+function finishLineDrag(){
+ if(lineDrag){
+  if(lineDrag.moved){
+   const current=draftAdjustments.get(lineDrag.trainId)||0;
+   draftAdjustments.set(lineDrag.trainId,current);
+   scheduleCache=null;updateAdjustmentBar();render();
+  }
+ }
+ lineDrag=null;dragging=false;canvas.style.cursor="crosshair";
+}
+canvas.addEventListener("pointerdown",e=>{
+ const rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
+ const target=x>LEFT?findTrainLineAt(x,y):null;
+ pointerMoved=false;dragX=e.clientX;dragY=e.clientY;startPanX=panX;startPanY=panY;
+ if(target){
+  const initial=draftAdjustments.has(target.id)?draftAdjustments.get(target.id):0;
+  lineDrag={trainId:target.id,startX:e.clientX,initialDelta:initial,moved:false};
+  canvas.style.cursor="ew-resize";
+ }else{
+  dragging=true;canvas.style.cursor="grabbing";
+ }
+ canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener("pointermove",e=>{
+ if(lineDrag){
+  const moved=Math.abs(e.clientX-lineDrag.startX)>3;
+  if(moved){
+   lineDrag.moved=true;pointerMoved=true;
+   const delta=lineDrag.initialDelta+Math.max(0,(e.clientX-lineDrag.startX)*3600/PX_HOUR);
+   draftAdjustments.set(lineDrag.trainId,delta);
+   scheduleCache=null;updateAdjustmentBar();render();
+  }
+  return;
+ }
+ if(!dragging)return;
+ if(Math.abs(e.clientX-dragX)>4||Math.abs(e.clientY-dragY)>4)pointerMoved=true;
+ panX=startPanX+(e.clientX-dragX);panY=startPanY+(e.clientY-dragY);clamp();render();
+});
 canvas.addEventListener("pointerup",()=>{
+ if(lineDrag){finishLineDrag();suppressClick=pointerMoved;return;}
  dragging=false;canvas.style.cursor="crosshair";suppressClick=pointerMoved;
 });
 // クリック位置に最も近いスジ、または停車点を選択する
@@ -511,7 +593,15 @@ canvas.addEventListener("click",e=>{
  });
  if(lineChoice&&lineDistance<=8){showTrainInfo(lineChoice,null);return;}
 });
-canvas.addEventListener("pointercancel",()=>{dragging=false;canvas.style.cursor="crosshair";});
+canvas.addEventListener("pointercancel",()=>{lineDrag=null;dragging=false;canvas.style.cursor="crosshair";});
+// 仮調整の確定・全取り消し
+ document.getElementById("adjustmentConfirm").addEventListener("click",()=>{
+  draftAdjustments.forEach((delta,id)=>committedAdjustments.set(id,(committedAdjustments.get(id)||0)+delta));
+  draftAdjustments.clear();scheduleCache=null;updateAdjustmentBar();render();
+ });
+ document.getElementById("adjustmentCancel").addEventListener("click",()=>{
+  draftAdjustments.clear();scheduleCache=null;updateAdjustmentBar();render();
+ });
 function showTrainInfo(train,stopId){
  selectedTrainId=train.id;selectedStopId=stopId;
  const panel=document.getElementById("trainInfoPanel");
