@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>豊肥本線（熊本〜肥後大津） 運行ダイヤグラム</title>
   <meta name="description" content="豊肥本線 熊本〜肥後大津間の駅と列車スジを表示するダイヤグラム">
-  <link rel="stylesheet" href="css/style.css?v=delay-notice-20261206">
+  <link rel="stylesheet" href="css/style.css?v=line-adjustment-draft-20261206">
 </head>
 <body>
   <header class="header">
@@ -30,6 +30,11 @@
       <div class="train-info-header"><strong id="trainInfoTitle">列車情報</strong><button id="trainInfoClose" type="button" aria-label="閉じる">×</button></div>
       <div id="trainInfoBody" class="train-info-body"></div>
     </section>
+    <div id="adjustmentBar" class="adjustment-bar hidden" role="group" aria-label="スジ調整の確定">
+      <span class="adjustment-state">仮調整状態：<strong id="adjustmentCount">0</strong>本</span>
+      <button id="adjustmentConfirm" class="btn btn-success" type="button">確定</button>
+      <button id="adjustmentCancel" class="btn btn-danger" type="button">キャンセル</button>
+    </div>
     <div class="legend-pill">
       <span class="legend-item"><i class="legend-swatch" style="background:#111827"></i>普通</span>
       <span class="legend-item"><i class="legend-swatch" style="background:#1d4ed8"></i>快速</span>
@@ -40,6 +45,6 @@
   </main>
   <div id="stationHint" class="station-hint" role="status" aria-live="polite"></div>
   <script src="js/data.js?v=express-refuge-wait-20261203"></script>
-  <script src="js/app.js?v=delay-interval-hour-20261206"></script>
+  <script src="js/app.js?v=line-adjustment-draft-20261206"></script>
 </body>
 </html>
