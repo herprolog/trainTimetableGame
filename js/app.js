@@ -35,10 +35,11 @@ function rebuildTrainPath(train){
  train.route.forEach((p,i)=>{
   const station=pointStation(p),wait=train.waits.get(i)||0;
   if(!station)return;
-  const adjusted=Math.abs(p.arrival-(p.adjustmentBaseArrival??p.baseArrival))>0.001||Math.abs(p.departure-(p.adjustmentBaseDeparture??p.baseDeparture))>0.001;
-  const pathMeta={routeIndex:i,adjusted,adjustmentState:train.adjustmentState||null};
-  train.path.push({station,time:p.arrival,showDot:p.showDot,...pathMeta});
-  if(p.departure>p.arrival)train.path.push({station,time:p.departure,showDot:false,...pathMeta});
+  const arrivalAdjusted=Math.abs(p.arrival-(p.adjustmentBaseArrival??p.baseArrival))>0.001;
+  const departureAdjusted=Math.abs(p.departure-(p.adjustmentBaseDeparture??p.baseDeparture))>0.001;
+  const pathMeta={routeIndex:i,adjustmentState:train.adjustmentState||null};
+  train.path.push({station,time:p.arrival,showDot:p.showDot,adjusted:arrivalAdjusted||p.departure===p.arrival&&departureAdjusted,...pathMeta});
+  if(p.departure>p.arrival)train.path.push({station,time:p.departure,showDot:false,adjusted:departureAdjusted,...pathMeta});
   if(wait){
    train.waitSegments.push({station,start:p.waitStart,end:p.waitEnd});
    train.path.push({station,time:p.waitEnd,showDot:false});
@@ -354,7 +355,7 @@ function trains(){
     const last=from.route[from.route.length-1],first=to.route[0];
     const toAdjustment=draftAdjustments.get(to.id)||committedAdjustments.get(to.id);
     const ownFirstDelta=toAdjustment&&toAdjustment.startIndex===0?toAdjustment.delta:0;
-    const desiredDeparture=Math.max(last.arrival+60,last.baseDeparture,first.baseDeparture+ownFirstDelta);
+    const desiredDeparture=Math.max(last.arrival+60,last.baseDeparture,last.departure,first.baseDeparture+ownFirstDelta);
     const oldArrival=first.arrival,oldDeparture=first.departure,shift=desiredDeparture-oldDeparture;
     if(Math.abs(last.arrival-oldArrival)>0.001||Math.abs(shift)>0.001){
      first.arrival=last.arrival;first.departure=desiredDeparture;first.waitStart=desiredDeparture;first.waitEnd=desiredDeparture;
